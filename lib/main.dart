@@ -5,7 +5,6 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:timezone/data/latest_all.dart' as tzdata;
-import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'theme/app_theme.dart';
 import 'theme/app_colors.dart';
@@ -2193,12 +2192,7 @@ class ServicioNotificaciones {
 
   static Future<void> inicializar() async {
     tzdata.initializeTimeZones();
-    try {
-      final nombre = await FlutterTimezone.getLocalTimezone();
-      tz.setLocalLocation(tz.getLocation(nombre));
-    } catch (_) {
-      tz.setLocalLocation(tz.getLocation('America/Mexico_City'));
-    }
+    tz.setLocalLocation(tz.getLocation('America/Mexico_City'));
     const android = AndroidInitializationSettings('@mipmap/ic_launcher');
     await _plugin.initialize(const InitializationSettings(android: android));
     await _plugin
@@ -2214,15 +2208,19 @@ class ServicioNotificaciones {
       if (tzFecha.isAfter(tz.TZDateTime.now(tz.local))) {
         await _plugin.zonedSchedule(
           cita.notifId,
-          'Cita mañana',
+          '📅 Cita mañana',
           '${cita.titulo}  ·  ${_hhmm(cita.fechaHora.hour, cita.fechaHora.minute)} h',
           tzFecha,
           const NotificationDetails(
             android: AndroidNotificationDetails(
-              'citas_orion', 'Citas',
-              channelDescription: 'Recordatorios del día anterior a la cita',
-              importance: Importance.high,
-              priority: Priority.high,
+              'alarma_citas_orion', 'Alertas de citas',
+              channelDescription: 'Recordatorio del día anterior a la cita',
+              importance: Importance.max,
+              priority: Priority.max,
+              audioAttributesUsage: AudioAttributesUsage.alarm,
+              category: AndroidNotificationCategory.alarm,
+              fullScreenIntent: true,
+              visibility: NotificationVisibility.public,
             ),
           ),
           androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
@@ -2241,15 +2239,19 @@ class ServicioNotificaciones {
       if (primera.isBefore(now)) primera = primera.add(const Duration(days: 1));
       await _plugin.zonedSchedule(
         med.notifId,
-        'Hora del medicamento',
+        '💊 Hora del medicamento',
         '${med.nombre}${med.dosis.isNotEmpty ? '  ·  ${med.dosis}' : ''}',
         primera,
         const NotificationDetails(
           android: AndroidNotificationDetails(
-            'meds_orion', 'Medicamentos',
-            channelDescription: 'Alarmas diarias de medicamentos',
+            'alarma_meds_orion', 'Alarmas de medicamentos',
+            channelDescription: 'Alarma diaria de medicamento - volumen de alarma',
             importance: Importance.max,
             priority: Priority.max,
+            audioAttributesUsage: AudioAttributesUsage.alarm,
+            category: AndroidNotificationCategory.alarm,
+            fullScreenIntent: true,
+            visibility: NotificationVisibility.public,
           ),
         ),
         androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
@@ -2359,7 +2361,7 @@ class ModeloMedicamento {
 }
 
 // =============================================================================
-// PANTALLA DE AGENDA
+// PANTALLA DE AGENDA — CALENDARIO MENSUAL
 // =============================================================================
 
 class PantallaAgenda extends StatefulWidget {
@@ -2369,23 +2371,16 @@ class PantallaAgenda extends StatefulWidget {
   State<PantallaAgenda> createState() => _PantallaAgendaState();
 }
 
-class _PantallaAgendaState extends State<PantallaAgenda>
-    with SingleTickerProviderStateMixin {
-  late TabController _tabs;
+class _PantallaAgendaState extends State<PantallaAgenda> {
+  DateTime _mesActual = DateTime(DateTime.now().year, DateTime.now().month, 1);
+  DateTime _diaSeleccionado = DateUtils.dateOnly(DateTime.now());
   List<ModeloCita> _citas = [];
   List<ModeloMedicamento> _medicamentos = [];
 
   @override
   void initState() {
     super.initState();
-    _tabs = TabController(length: 2, vsync: this);
     _cargar();
-  }
-
-  @override
-  void dispose() {
-    _tabs.dispose();
-    super.dispose();
   }
 
   Future<void> _cargar() async {
@@ -2414,6 +2409,9 @@ class _PantallaAgendaState extends State<PantallaAgenda>
     await prefs.setStringList(
         'ag_meds', _medicamentos.map((m) => jsonEncode(m.toJson())).toList());
   }
+
+  List<ModeloCita> _citasDelDia(DateTime dia) =>
+      _citas.where((c) => DateUtils.dateOnly(c.fechaHora) == dia).toList();
 
   Future<void> _onAgregarCita() async {
     final cita = await showDialog<ModeloCita>(
@@ -2452,149 +2450,410 @@ class _PantallaAgendaState extends State<PantallaAgenda>
     await _persistirMeds();
   }
 
+  Future<void> _onEditarCita(ModeloCita original) async {
+    final editada = await showDialog<ModeloCita>(
+      context: context,
+      builder: (_) => _DialogoCita(cita: original),
+    );
+    if (editada == null || !mounted) return;
+    await ServicioNotificaciones.cancelar(original.notifId);
+    await ServicioNotificaciones.programarRecordatorioCita(editada);
+    setState(() {
+      _citas.remove(original);
+      _citas.add(editada);
+      _citas.sort((a, b) => a.fechaHora.compareTo(b.fechaHora));
+    });
+    await _persistirCitas();
+  }
+
+  Future<void> _onEditarMed(ModeloMedicamento original) async {
+    final editado = await showDialog<ModeloMedicamento>(
+      context: context,
+      builder: (_) => _DialogoMedicamento(med: original),
+    );
+    if (editado == null || !mounted) return;
+    await ServicioNotificaciones.cancelar(original.notifId);
+    await ServicioNotificaciones.programarMedicamento(editado);
+    setState(() {
+      _medicamentos.remove(original);
+      _medicamentos.add(editado);
+    });
+    await _persistirMeds();
+  }
+
+  String _encabezadoDia() {
+    final hoy = DateUtils.dateOnly(DateTime.now());
+    if (_diaSeleccionado == hoy) return 'Hoy · ${_fechaLarga(_diaSeleccionado)}';
+    final diff = _diaSeleccionado.difference(hoy).inDays;
+    if (diff == 1) return 'Mañana · ${_fechaLarga(_diaSeleccionado)}';
+    if (diff == -1) return 'Ayer · ${_fechaLarga(_diaSeleccionado)}';
+    return _fechaLarga(_diaSeleccionado);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final hoy = DateUtils.dateOnly(DateTime.now());
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: AppColors.primary,
+        backgroundColor: AppColors.background,
         elevation: 0,
         iconTheme: const IconThemeData(color: AppColors.textPrimary),
         title: const Text(
-          'Agenda de Seguimiento',
-          style: TextStyle(
-              color: AppColors.textPrimary, fontWeight: FontWeight.bold),
+          'Agenda',
+          style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 22),
         ),
-        bottom: TabBar(
-          controller: _tabs,
-          labelColor: AppColors.textPrimary,
-          unselectedLabelColor: AppColors.textSecondary,
-          indicatorColor: AppColors.textPrimary,
-          tabs: const [
-            Tab(icon: Icon(Icons.event_note), text: 'Citas'),
-            Tab(icon: Icon(Icons.medication_outlined), text: 'Medicamentos'),
-          ],
-        ),
+        actions: [
+          TextButton.icon(
+            onPressed: _onAgregarMed,
+            icon: const Icon(Icons.medication_outlined, size: 18),
+            label: const Text('+ Med'),
+            style: TextButton.styleFrom(foregroundColor: AppColors.secondary),
+          ),
+        ],
       ),
-      body: TabBarView(
-        controller: _tabs,
+      body: Column(
         children: [
-          _VistaListaCitas(citas: _citas, onEliminar: _onEliminarCita),
-          _VistaListaMeds(meds: _medicamentos, onEliminar: _onEliminarMed),
+          // ── Calendario mensual ──
+          Container(
+            margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: _CalendarioMensual(
+              mes: _mesActual,
+              hoy: hoy,
+              diaSeleccionado: _diaSeleccionado,
+              citas: _citas,
+              hayMedicamentos: _medicamentos.isNotEmpty,
+              onDia: (d) => setState(() => _diaSeleccionado = d),
+              onAnterior: () => setState(() =>
+                  _mesActual = DateTime(_mesActual.year, _mesActual.month - 1, 1)),
+              onSiguiente: () => setState(() =>
+                  _mesActual = DateTime(_mesActual.year, _mesActual.month + 1, 1)),
+            ),
+          ),
+          // ── Encabezado del día seleccionado ──
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 4, 18, 6),
+            child: Row(
+              children: [
+                Text(
+                  _encabezadoDia(),
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1, color: AppColors.surface),
+          // ── Eventos del día ──
+          Expanded(
+            child: _PanelEventosDia(
+              citas: _citasDelDia(_diaSeleccionado),
+              medicamentos: _medicamentos,
+              onEliminarCita: _onEliminarCita,
+              onEliminarMed: _onEliminarMed,
+              onEditarCita: _onEditarCita,
+              onEditarMed: _onEditarMed,
+            ),
+          ),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          if (_tabs.index == 0) {
-            _onAgregarCita();
-          } else {
-            _onAgregarMed();
-          }
-        },
+        onPressed: _onAgregarCita,
         backgroundColor: AppColors.primary,
         foregroundColor: AppColors.textPrimary,
-        icon: const Icon(Icons.add),
-        label: AnimatedBuilder(
-          animation: _tabs,
-          builder: (_, _) =>
-              Text(_tabs.index == 0 ? 'Nueva cita' : 'Nuevo medicamento'),
-        ),
+        icon: const Icon(Icons.event_note),
+        label: const Text('Nueva cita'),
       ),
     );
   }
 }
 
-// --- Lista de citas ---
+// --- Calendario mensual ---
 
-class _VistaListaCitas extends StatelessWidget {
+class _CalendarioMensual extends StatelessWidget {
+  final DateTime mes;
+  final DateTime hoy;
+  final DateTime diaSeleccionado;
   final List<ModeloCita> citas;
-  final void Function(ModeloCita) onEliminar;
+  final bool hayMedicamentos;
+  final void Function(DateTime) onDia;
+  final VoidCallback onAnterior;
+  final VoidCallback onSiguiente;
 
-  const _VistaListaCitas({required this.citas, required this.onEliminar});
+  const _CalendarioMensual({
+    required this.mes,
+    required this.hoy,
+    required this.diaSeleccionado,
+    required this.citas,
+    required this.hayMedicamentos,
+    required this.onDia,
+    required this.onAnterior,
+    required this.onSiguiente,
+  });
+
+  static const _semana = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+  static const _meses = [
+    '', 'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+    'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
+  ];
+
+  bool _tieneCita(DateTime dia) =>
+      citas.any((c) => DateUtils.dateOnly(c.fechaHora) == dia);
 
   @override
   Widget build(BuildContext context) {
-    if (citas.isEmpty) {
-      return const _EstadoVacio(
-        icono: Icons.event_available,
-        mensaje: 'No hay citas registradas.\nToca + para agregar una.',
-      );
-    }
-    final hoy = DateUtils.dateOnly(DateTime.now());
-    return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
-      itemCount: citas.length,
-      itemBuilder: (_, i) {
-        final cita = citas[i];
-        final diff =
-            DateUtils.dateOnly(cita.fechaHora).difference(hoy).inDays;
+    final primerDia = DateTime(mes.year, mes.month, 1);
+    final diasEnMes = DateTime(mes.year, mes.month + 1, 0).day;
+    // weekday: 1=Lun..7=Dom; queremos Dom=0
+    final offsetInicio = primerDia.weekday % 7;
+    final totalFilas = ((offsetInicio + diasEnMes) / 7).ceil();
 
-        final String etiqueta;
-        final Color colorEtiqueta;
-        if (diff < 0) {
-          etiqueta = 'PASADA';
-          colorEtiqueta = AppColors.textSecondary;
-        } else if (diff == 0) {
-          etiqueta = 'HOY';
-          colorEtiqueta = AppColors.accent;
-        } else if (diff == 1) {
-          etiqueta = 'MAÑANA';
-          colorEtiqueta = AppColors.secondary;
-        } else {
-          etiqueta = 'En $diff días';
-          colorEtiqueta = AppColors.primary;
-        }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
+      child: Column(
+        children: [
+          // ── Navegación de mes ──
+          Row(
+            children: [
+              IconButton(
+                icon: const Icon(Icons.chevron_left, color: AppColors.textPrimary),
+                onPressed: onAnterior,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+              ),
+              Expanded(
+                child: Text(
+                  '${_meses[mes.month]} ${mes.year}',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                  ),
+                ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.chevron_right, color: AppColors.textPrimary),
+                onPressed: onSiguiente,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          // ── Encabezado días de semana ──
+          Row(
+            children: _semana.map((d) => Expanded(
+              child: Text(
+                d,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            )).toList(),
+          ),
+          const SizedBox(height: 6),
+          // ── Cuadrícula de días ──
+          for (int fila = 0; fila < totalFilas; fila++)
+            Row(
+              children: List.generate(7, (col) {
+                final idx = fila * 7 + col;
+                final dia = idx - offsetInicio + 1;
+                if (dia < 1 || dia > diasEnMes) {
+                  return const Expanded(child: SizedBox(height: 46));
+                }
+                final fecha = DateTime(mes.year, mes.month, dia);
+                final esHoy = fecha == hoy;
+                final esSel = fecha == diaSeleccionado;
+                final tieneCita = _tieneCita(fecha);
+                final tieneMed = hayMedicamentos;
 
-        return _TarjetaAgenda(
-          icono: Icons.local_hospital_outlined,
-          color: colorEtiqueta,
-          titulo: cita.titulo,
-          subtitulo:
-              '${_fechaLarga(cita.fechaHora)}  ·  ${_hhmm(cita.fechaHora.hour, cita.fechaHora.minute)} h',
-          nota: cita.notas,
-          etiqueta: etiqueta,
-          colorEtiqueta: colorEtiqueta,
-          onEliminar: () => onEliminar(cita),
-        );
-      },
+                return Expanded(
+                  child: GestureDetector(
+                    onTap: () => onDia(fecha),
+                    child: Container(
+                      height: 46,
+                      margin: const EdgeInsets.all(1.5),
+                      decoration: BoxDecoration(
+                        color: esSel
+                            ? AppColors.primary
+                            : esHoy
+                                ? AppColors.primary.withValues(alpha: 0.18)
+                                : Colors.transparent,
+                        borderRadius: BorderRadius.circular(10),
+                        border: esHoy && !esSel
+                            ? Border.all(color: AppColors.primary, width: 1.5)
+                            : null,
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            '$dia',
+                            style: TextStyle(
+                              color: AppColors.textPrimary,
+                              fontWeight: (esHoy || esSel)
+                                  ? FontWeight.bold
+                                  : FontWeight.normal,
+                              fontSize: 13,
+                            ),
+                          ),
+                          if (tieneCita || tieneMed)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  if (tieneCita)
+                                    _Punto(
+                                      color: esSel
+                                          ? AppColors.textPrimary
+                                          : AppColors.accent,
+                                    ),
+                                  if (tieneMed)
+                                    _Punto(
+                                      color: esSel
+                                          ? AppColors.textPrimary
+                                          : AppColors.secondary,
+                                    ),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            ),
+          const SizedBox(height: 8),
+          // ── Leyenda ──
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              _Punto(color: AppColors.accent),
+              const SizedBox(width: 4),
+              const Text('Cita', style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+              const SizedBox(width: 14),
+              _Punto(color: AppColors.secondary),
+              const SizedBox(width: 4),
+              const Text('Medicamento', style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
 
-// --- Lista de medicamentos ---
+class _Punto extends StatelessWidget {
+  final Color color;
+  const _Punto({required this.color});
 
-class _VistaListaMeds extends StatelessWidget {
-  final List<ModeloMedicamento> meds;
-  final void Function(ModeloMedicamento) onEliminar;
+  @override
+  Widget build(BuildContext context) => Container(
+        width: 6,
+        height: 6,
+        margin: const EdgeInsets.symmetric(horizontal: 1),
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      );
+}
 
-  const _VistaListaMeds({required this.meds, required this.onEliminar});
+// --- Panel de eventos del día seleccionado ---
+
+class _PanelEventosDia extends StatelessWidget {
+  final List<ModeloCita> citas;
+  final List<ModeloMedicamento> medicamentos;
+  final void Function(ModeloCita) onEliminarCita;
+  final void Function(ModeloMedicamento) onEliminarMed;
+  final void Function(ModeloCita) onEditarCita;
+  final void Function(ModeloMedicamento) onEditarMed;
+
+  const _PanelEventosDia({
+    required this.citas,
+    required this.medicamentos,
+    required this.onEliminarCita,
+    required this.onEliminarMed,
+    required this.onEditarCita,
+    required this.onEditarMed,
+  });
 
   @override
   Widget build(BuildContext context) {
-    if (meds.isEmpty) {
-      return const _EstadoVacio(
-        icono: Icons.medication_outlined,
-        mensaje: 'No hay medicamentos registrados.\nToca + para agregar uno.',
+    final sinNada = citas.isEmpty && medicamentos.isEmpty;
+    if (sinNada) {
+      return const Center(
+        child: Text(
+          'Sin eventos en este día',
+          style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
+        ),
       );
     }
-    return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
-      itemCount: meds.length,
-      itemBuilder: (_, i) {
-        final med = meds[i];
-        return _TarjetaAgenda(
-          icono: Icons.medication,
-          color: AppColors.secondary,
-          titulo: med.nombre,
-          subtitulo: 'Todos los días a las ${_hhmm(med.hora, med.minuto)} h',
-          nota: med.dosis,
-          etiqueta: 'DIARIO',
-          colorEtiqueta: AppColors.secondary,
-          onEliminar: () => onEliminar(med),
-        );
-      },
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 100),
+      children: [
+        if (citas.isNotEmpty) ...[
+          const _SeparadorSeccion(texto: 'CITAS'),
+          for (final cita in citas)
+            _TarjetaAgenda(
+              icono: Icons.local_hospital_outlined,
+              color: AppColors.accent,
+              titulo: cita.titulo,
+              subtitulo: '${_hhmm(cita.fechaHora.hour, cita.fechaHora.minute)} h',
+              nota: cita.notas,
+              etiqueta: 'CITA',
+              colorEtiqueta: AppColors.accent,
+              onEliminar: () => onEliminarCita(cita),
+              onEditar: () => onEditarCita(cita),
+            ),
+        ],
+        if (medicamentos.isNotEmpty) ...[
+          const _SeparadorSeccion(texto: 'MEDICAMENTOS DIARIOS'),
+          for (final med in medicamentos)
+            _TarjetaAgenda(
+              icono: Icons.medication,
+              color: AppColors.secondary,
+              titulo: med.nombre,
+              subtitulo: 'Todos los días · ${_hhmm(med.hora, med.minuto)} h',
+              nota: med.dosis,
+              etiqueta: 'DIARIO',
+              colorEtiqueta: AppColors.secondary,
+              onEliminar: () => onEliminarMed(med),
+              onEditar: () => onEditarMed(med),
+            ),
+        ],
+      ],
     );
   }
+}
+
+class _SeparadorSeccion extends StatelessWidget {
+  final String texto;
+  const _SeparadorSeccion({required this.texto});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 8, bottom: 6),
+        child: Text(
+          texto,
+          style: const TextStyle(
+            color: AppColors.textSecondary,
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.8,
+          ),
+        ),
+      );
 }
 
 // --- Tarjeta reutilizable ---
@@ -2608,6 +2867,7 @@ class _TarjetaAgenda extends StatelessWidget {
   final String etiqueta;
   final Color colorEtiqueta;
   final VoidCallback onEliminar;
+  final VoidCallback? onEditar;
 
   const _TarjetaAgenda({
     required this.icono,
@@ -2618,6 +2878,7 @@ class _TarjetaAgenda extends StatelessWidget {
     required this.etiqueta,
     required this.colorEtiqueta,
     required this.onEliminar,
+    this.onEditar,
   });
 
   @override
@@ -2693,12 +2954,28 @@ class _TarjetaAgenda extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 4),
-            IconButton(
-              icon: Icon(Icons.delete_outline,
-                  color: AppColors.error, size: 20),
-              onPressed: onEliminar,
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(),
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (onEditar != null)
+                  IconButton(
+                    icon: const Icon(Icons.edit_outlined,
+                        color: AppColors.primary, size: 20),
+                    onPressed: onEditar,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                    tooltip: 'Editar',
+                  ),
+                if (onEditar != null) const SizedBox(height: 4),
+                IconButton(
+                  icon: const Icon(Icons.delete_outline,
+                      color: AppColors.error, size: 20),
+                  onPressed: onEliminar,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                  tooltip: 'Eliminar',
+                ),
+              ],
             ),
           ],
         ),
@@ -2707,50 +2984,37 @@ class _TarjetaAgenda extends StatelessWidget {
   }
 }
 
-// --- Estado vacío ---
 
-class _EstadoVacio extends StatelessWidget {
-  final IconData icono;
-  final String mensaje;
-
-  const _EstadoVacio({required this.icono, required this.mensaje});
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icono, size: 72, color: AppColors.primary),
-          const SizedBox(height: 16),
-          Text(
-            mensaje,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-                color: AppColors.textSecondary, fontSize: 16, height: 1.6),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 // =============================================================================
 // DIÁLOGOS DE AGENDA
 // =============================================================================
 
 class _DialogoCita extends StatefulWidget {
-  const _DialogoCita();
+  final ModeloCita? cita;
+  const _DialogoCita({this.cita});
 
   @override
   State<_DialogoCita> createState() => _DialogoCitaState();
 }
 
 class _DialogoCitaState extends State<_DialogoCita> {
-  final _titulo = TextEditingController();
-  final _notas = TextEditingController();
+  late final TextEditingController _titulo;
+  late final TextEditingController _notas;
   DateTime? _fecha;
   TimeOfDay? _hora;
+
+  @override
+  void initState() {
+    super.initState();
+    final c = widget.cita;
+    _titulo = TextEditingController(text: c?.titulo ?? '');
+    _notas = TextEditingController(text: c?.notas ?? '');
+    if (c != null) {
+      _fecha = DateUtils.dateOnly(c.fechaHora);
+      _hora = TimeOfDay(hour: c.fechaHora.hour, minute: c.fechaHora.minute);
+    }
+  }
 
   @override
   void dispose() {
@@ -2799,11 +3063,13 @@ class _DialogoCitaState extends State<_DialogoCita> {
     if (_titulo.text.trim().isEmpty || _fecha == null || _hora == null) return;
     final fechaHora = DateTime(
         _fecha!.year, _fecha!.month, _fecha!.day, _hora!.hour, _hora!.minute);
+    final original = widget.cita;
     Navigator.pop(
       context,
       ModeloCita(
-        id: DateTime.now().millisecondsSinceEpoch.toString(),
-        notifId: DateTime.now().millisecondsSinceEpoch % 999999 + 1,
+        id: original?.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
+        notifId: original?.notifId ??
+            DateTime.now().millisecondsSinceEpoch % 999999 + 1,
         titulo: _titulo.text.trim(),
         notas: _notas.text.trim(),
         fechaHora: fechaHora,
@@ -2813,6 +3079,7 @@ class _DialogoCitaState extends State<_DialogoCita> {
 
   @override
   Widget build(BuildContext context) {
+    final editando = widget.cita != null;
     final listo =
         _titulo.text.trim().isNotEmpty && _fecha != null && _hora != null;
     return Dialog(
@@ -2824,8 +3091,8 @@ class _DialogoCitaState extends State<_DialogoCita> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Nueva cita',
-                style: TextStyle(
+            Text(editando ? 'Editar cita' : 'Nueva cita',
+                style: const TextStyle(
                     color: AppColors.textPrimary,
                     fontSize: 20,
                     fontWeight: FontWeight.bold)),
@@ -2876,8 +3143,8 @@ class _DialogoCitaState extends State<_DialogoCita> {
                       borderRadius: BorderRadius.circular(12)),
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
-                child: const Text('Guardar cita',
-                    style: TextStyle(
+                child: Text(editando ? 'Guardar cambios' : 'Guardar cita',
+                    style: const TextStyle(
                         fontWeight: FontWeight.bold, fontSize: 15)),
               ),
             ),
@@ -2889,16 +3156,26 @@ class _DialogoCitaState extends State<_DialogoCita> {
 }
 
 class _DialogoMedicamento extends StatefulWidget {
-  const _DialogoMedicamento();
+  final ModeloMedicamento? med;
+  const _DialogoMedicamento({this.med});
 
   @override
   State<_DialogoMedicamento> createState() => _DialogoMedicamentoState();
 }
 
 class _DialogoMedicamentoState extends State<_DialogoMedicamento> {
-  final _nombre = TextEditingController();
-  final _dosis = TextEditingController();
+  late final TextEditingController _nombre;
+  late final TextEditingController _dosis;
   TimeOfDay? _hora;
+
+  @override
+  void initState() {
+    super.initState();
+    final m = widget.med;
+    _nombre = TextEditingController(text: m?.nombre ?? '');
+    _dosis = TextEditingController(text: m?.dosis ?? '');
+    if (m != null) _hora = TimeOfDay(hour: m.hora, minute: m.minuto);
+  }
 
   @override
   void dispose() {
@@ -2926,11 +3203,13 @@ class _DialogoMedicamentoState extends State<_DialogoMedicamento> {
 
   void _guardar() {
     if (_nombre.text.trim().isEmpty || _hora == null) return;
+    final original = widget.med;
     Navigator.pop(
       context,
       ModeloMedicamento(
-        id: DateTime.now().millisecondsSinceEpoch.toString(),
-        notifId: (DateTime.now().millisecondsSinceEpoch + 500000) % 999999 + 1,
+        id: original?.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
+        notifId: original?.notifId ??
+            (DateTime.now().millisecondsSinceEpoch + 500000) % 999999 + 1,
         nombre: _nombre.text.trim(),
         hora: _hora!.hour,
         minuto: _hora!.minute,
@@ -2941,6 +3220,7 @@ class _DialogoMedicamentoState extends State<_DialogoMedicamento> {
 
   @override
   Widget build(BuildContext context) {
+    final editando = widget.med != null;
     final listo = _nombre.text.trim().isNotEmpty && _hora != null;
     return Dialog(
       backgroundColor: AppColors.background,
@@ -2951,8 +3231,8 @@ class _DialogoMedicamentoState extends State<_DialogoMedicamento> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Nuevo medicamento',
-                style: TextStyle(
+            Text(editando ? 'Editar medicamento' : 'Nuevo medicamento',
+                style: const TextStyle(
                     color: AppColors.textPrimary,
                     fontSize: 20,
                     fontWeight: FontWeight.bold)),
@@ -2992,8 +3272,8 @@ class _DialogoMedicamentoState extends State<_DialogoMedicamento> {
                       borderRadius: BorderRadius.circular(12)),
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
-                child: const Text('Programar alarma',
-                    style: TextStyle(
+                child: Text(editando ? 'Guardar cambios' : 'Programar alarma',
+                    style: const TextStyle(
                         fontWeight: FontWeight.bold, fontSize: 15)),
               ),
             ),
@@ -3089,25 +3369,25 @@ class _BtnSelector extends StatelessWidget {
 
 class _ItemMemorama {
   final String nombre;
-  final IconData icono;
+  final String emoji;
   final Color color;
 
   const _ItemMemorama({
     required this.nombre,
-    required this.icono,
+    required this.emoji,
     required this.color,
   });
 }
 
 const List<_ItemMemorama> _itemsMemorama = [
-  _ItemMemorama(nombre: 'Mesa',     icono: Icons.table_restaurant,  color: Color(0xFFB5D5C5)),
-  _ItemMemorama(nombre: 'Silla',    icono: Icons.chair,             color: Color(0xFFD4B8E0)),
-  _ItemMemorama(nombre: 'Cama',     icono: Icons.bed,               color: Color(0xFFF4C6A8)),
-  _ItemMemorama(nombre: 'Lampara',  icono: Icons.lightbulb_outline,  color: Color(0xFFF8E3A3)),
-  _ItemMemorama(nombre: 'Libro',    icono: Icons.menu_book,         color: Color(0xFFADD8E6)),
-  _ItemMemorama(nombre: 'Taza',     icono: Icons.coffee,            color: Color(0xFFF9B8A8)),
-  _ItemMemorama(nombre: 'Telefono', icono: Icons.phone_android,     color: Color(0xFFB8D4B8)),
-  _ItemMemorama(nombre: 'Reloj',    icono: Icons.alarm,             color: Color(0xFFD4C4E8)),
+  _ItemMemorama(nombre: 'Silla',    emoji: '🪑', color: Color(0xFFD4B8E0)),
+  _ItemMemorama(nombre: 'Cama',     emoji: '🛏️', color: Color(0xFFF4C6A8)),
+  _ItemMemorama(nombre: 'Lámpara',  emoji: '💡', color: Color(0xFFF8E3A3)),
+  _ItemMemorama(nombre: 'Libro',    emoji: '📖', color: Color(0xFFADD8E6)),
+  _ItemMemorama(nombre: 'Taza',     emoji: '☕', color: Color(0xFFF9B8A8)),
+  _ItemMemorama(nombre: 'Teléfono', emoji: '📱', color: Color(0xFFB8D4B8)),
+  _ItemMemorama(nombre: 'Reloj',    emoji: '⏰', color: Color(0xFFD4C4E8)),
+  _ItemMemorama(nombre: 'Pelota',   emoji: '⚽', color: Color(0xFFB5D5C5)),
 ];
 
 class _CartaMemorama {
@@ -3282,6 +3562,7 @@ class _PantallaJuegoMemoramaState extends State<PantallaJuegoMemorama> {
                 itemCount: _cartas.length,
                 itemBuilder: (context, i) => _CartaWidget(
                   carta: _cartas[i],
+                  mostrarFrente: _cartas[i].volteada || _cartas[i].emparejada,
                   onTap: () => _voltearCarta(i),
                 ),
               ),
@@ -3297,9 +3578,14 @@ class _PantallaJuegoMemoramaState extends State<PantallaJuegoMemorama> {
 // -----------------------------------------------------------------------
 class _CartaWidget extends StatefulWidget {
   final _CartaMemorama carta;
+  final bool mostrarFrente;
   final VoidCallback onTap;
 
-  const _CartaWidget({required this.carta, required this.onTap});
+  const _CartaWidget({
+    required this.carta,
+    required this.mostrarFrente,
+    required this.onTap,
+  });
 
   @override
   State<_CartaWidget> createState() => _CartaWidgetState();
@@ -3325,9 +3611,8 @@ class _CartaWidgetState extends State<_CartaWidget>
   @override
   void didUpdateWidget(_CartaWidget old) {
     super.didUpdateWidget(old);
-    if (widget.carta.volteada != old.carta.volteada ||
-        widget.carta.emparejada != old.carta.emparejada) {
-      if (widget.carta.volteada || widget.carta.emparejada) {
+    if (widget.mostrarFrente != old.mostrarFrente) {
+      if (widget.mostrarFrente) {
         _ctrl.forward();
       } else {
         _ctrl.reverse();
@@ -3373,11 +3658,12 @@ class _CaraDorso extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.primary,
+        color: AppColors.secondary,
         borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.primary, width: 2),
       ),
       child: const Center(
-        child: Icon(Icons.star_rounded, color: AppColors.background, size: 32),
+        child: Text('🌟', style: TextStyle(fontSize: 36)),
       ),
     );
   }
@@ -3402,7 +3688,10 @@ class _CaraFrente extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(carta.item.icono, color: AppColors.textPrimary, size: 30),
+          Text(
+            carta.item.emoji,
+            style: const TextStyle(fontSize: 38),
+          ),
           const SizedBox(height: 4),
           Text(
             carta.item.nombre,
