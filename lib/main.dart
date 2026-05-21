@@ -1,11 +1,13 @@
+import 'dart:async';
 import 'dart:convert';
-import 'dart:math' show pi, Random;
+import 'dart:math' show pi, sin, cos, Random;
 import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:http/http.dart' as http;
 import 'theme/app_theme.dart';
 import 'theme/app_colors.dart';
 
@@ -31,6 +33,7 @@ class MyApp extends StatelessWidget {
 
 // ==========================================
 // FORMULARIO DE REGISTRO COMPLETO
+
 // ==========================================
 class PantallaFormulario extends StatefulWidget {
   const PantallaFormulario({super.key});
@@ -44,15 +47,15 @@ class _PantallaFormularioState extends State<PantallaFormulario> {
   final _claveFormulario = GlobalKey<FormState>();
 
   // Controladores para capturar la información escrita
-  final _controladorCorreo = TextEditingController();
-  final _controladorContrasena = TextEditingController();
-  final _controladorEdad = TextEditingController();
-  final _controladorPais = TextEditingController();
-  final _controladorEstado = TextEditingController();
-  final _controladorMunicipio = TextEditingController();
+  final _controladorCorreo     = TextEditingController(text: 'demo@orionexis.mx');
+  final _controladorContrasena = TextEditingController(text: 'demo1234');
+  final _controladorEdad       = TextEditingController(text: '8');
+  final _controladorPais       = TextEditingController(text: 'México');
+  final _controladorEstado     = TextEditingController(text: 'Jalisco');
+  final _controladorMunicipio  = TextEditingController(text: 'Guadalajara');
 
   // NUEVAS VARIABLES PARA EL GÉNERO
-  String? _generoSeleccionado;
+  String? _generoSeleccionado = 'Masculino';
   final List<String> _opcionesGenero = ['Femenino', 'Masculino'];
 
   @override
@@ -370,166 +373,120 @@ class PantallaPrincipal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 2, // Dos pestañas: CAA y Emociones
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Orion Exis - Apoyo TEA'),
-          backgroundColor: Colors.teal,
-          bottom: const TabBar(
-            tabs: [
-              Tab(icon: Icon(Icons.grid_view), text: 'Comunicación'),
-              Tab(icon: Icon(Icons.self_improvement), text: 'Calma'),
-            ],
-          ),
-        ),
-
-        // ==========================================
-        // NUEVO MENÚ LATERAL (DRAWER) COMPLETO
-        // ==========================================
-        drawer: Drawer(
-          backgroundColor: AppColors.background,
-          child: ListView(
-            padding: EdgeInsets.zero,
-            children: [
-              // Encabezado del menú
-              const DrawerHeader(
-                decoration: BoxDecoration(
-                  color: AppColors.primary,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    Icon(Icons.menu_book, size: 40, color: AppColors.textPrimary),
-                    SizedBox(height: 10),
-                    Text(
-                      'Menú de Orion Exis',
-                      style: TextStyle(color: AppColors.textPrimary, fontSize: 22, fontWeight: FontWeight.bold),
-                    ),
-                  ],
-                ),
-              ),
-
-              // 1. Test el nivel del autismo
-              ListTile(
-                leading: const Icon(Icons.assignment, color: AppColors.primary),
-                title: const Text('Test de nivel de autismo', style: TextStyle(color: AppColors.textPrimary)),
-                onTap: () {
-                  Navigator.pop(context); // Cierra el menú
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (context) => const PantallaTestAutismo()), // Abre el test
-                  );
-                },
-              ),
-
-              // 2. Agentes visuales e IA
-              ListTile(
-                leading: const Icon(Icons.smart_toy, color: AppColors.primary),
-                title: const Text('Agentes visuales e IA', style: TextStyle(color: AppColors.textPrimary)),
-                onTap: () => Navigator.pop(context),
-              ),
-
-              // 3. Opción de Juegos Interactivos
-              ListTile(
-                leading: const Icon(Icons.extension, color: AppColors.primary),
-                title: const Text('Juegos y Dinámicas', style: TextStyle(color: AppColors.textPrimary)),
-                onTap: () {
-                  Navigator.pop(context); // Esto cierra el menú lateral deslizante
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (context) => const PantallaJuegos()), // ¡Esto abre la pantalla!
-                  );
-                },
-              ),
-
-              // 4. Agendas de seguimiento
-              ListTile(
-                leading: const Icon(Icons.calendar_month, color: AppColors.primary),
-                title: const Text('Agendas de seguimiento', style: TextStyle(color: AppColors.textPrimary)),
-                onTap: () {
-                  Navigator.pop(context);
-                  Navigator.push(context, MaterialPageRoute(builder: (_) => const PantallaAgenda()));
-                },
-              ),
-
-              // 5. Información y recursos sobre TEA
-              ListTile(
-                leading: const Icon(Icons.library_books, color: AppColors.primary),
-                title: const Text('Información y recursos TEA', style: TextStyle(color: AppColors.textPrimary)),
-                onTap: () {
-                  Navigator.pop(context); // Cierra el menú lateral primero
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (context) => const PantallaRecursosTEA()), // Abre tu nueva pantalla
-                  );
-                },
-              ),
-              // 6. Chat bot
-              ListTile(
-                leading: const Icon(Icons.chat, color: AppColors.primary),
-                title: const Text('Chat bot', style: TextStyle(color: AppColors.textPrimary)),
-                onTap: () => Navigator.pop(context),
-              ),
-
-              // Nueva opción de Música
-              ListTile(
-                leading: const Icon(Icons.headphones, color: AppColors.secondary),
-                title: const Text('Música de Regulación', style: TextStyle(color: AppColors.textPrimary)),
-                onTap: () {
-                  Navigator.pop(context);
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (context) => const PantallaMusica()),
-                  );
-                },
-              ),
-
-              // 7. Red de apoyo entre pares
-              ListTile(
-                leading: const Icon(Icons.forum, color: AppColors.primary),
-                title: const Text('Red de apoyo entre pares', style: TextStyle(color: AppColors.textPrimary)),
-                onTap: () {
-                  Navigator.pop(context); // Cierra el menú
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (context) => const PantallaRedApoyo()), // Abre tu nueva red social
-                  );
-                },
-              ),
-
-              // 8. Tratamientos
-              ListTile(
-                leading: const Icon(Icons.medical_services, color: AppColors.primary),
-                title: const Text('Tratamientos', style: TextStyle(color: AppColors.textPrimary)),
-                onTap: () => Navigator.pop(context),
-              ),
-
-              const Divider(color: AppColors.surface),
-
-              // Botón extra para cerrar sesión o salir
-              ListTile(
-                leading: const Icon(Icons.exit_to_app, color: Colors.redAccent),
-                title: const Text('Cerrar sesión', style: TextStyle(color: Colors.redAccent)),
-                onTap: () {
-                  // Al darle clic, te regresa a la pantalla del formulario inicial
-                  Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(builder: (context) => const PantallaFormulario()),
-                  );
-                },
-              ),
-            ],
-          ),
-        ),
-        // ==========================================
-
-        body: const TabBarView(
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Orion Exis - Apoyo TEA'),
+        backgroundColor: Colors.teal,
+      ),
+      drawer: Drawer(
+        backgroundColor: AppColors.background,
+        child: ListView(
+          padding: EdgeInsets.zero,
           children: [
-            SeccionComunicacion(),
-            SeccionEmociones(),
+            DrawerHeader(
+              decoration: const BoxDecoration(color: AppColors.primary),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 56,
+                        height: 56,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.35),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.family_restroom_rounded, size: 34, color: Colors.white),
+                      ),
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Text(
+                          'Panel Familiar',
+                          style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const Spacer(),
+                  const Text(
+                    'Tu espacio de apoyo TEA',
+                    style: TextStyle(color: Colors.white70, fontSize: 13),
+                  ),
+                ],
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.assignment, color: AppColors.primary),
+              title: const Text('Test de nivel de autismo', style: TextStyle(color: AppColors.textPrimary)),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.push(context, MaterialPageRoute(builder: (_) => const PantallaTestAutismo()));
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.grid_view, color: AppColors.primary),
+              title: const Text('Comunicación Aumentativa', style: TextStyle(color: AppColors.textPrimary)),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.push(context, MaterialPageRoute(builder: (_) => const PantallaComunicacionAumentativa()));
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.chat, color: AppColors.primary),
+              title: const Text('Chat bot', style: TextStyle(color: AppColors.textPrimary)),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.push(context, MaterialPageRoute(builder: (_) => const PantallaChatBot()));
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.extension, color: AppColors.primary),
+              title: const Text('Juegos y Dinámicas', style: TextStyle(color: AppColors.textPrimary)),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.push(context, MaterialPageRoute(builder: (_) => const PantallaJuegos()));
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.calendar_month, color: AppColors.primary),
+              title: const Text('Agendas de seguimiento', style: TextStyle(color: AppColors.textPrimary)),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.push(context, MaterialPageRoute(builder: (_) => const PantallaAgenda()));
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.library_books, color: AppColors.primary),
+              title: const Text('Información y recursos TEA', style: TextStyle(color: AppColors.textPrimary)),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.push(context, MaterialPageRoute(builder: (_) => const PantallaRecursosTEA()));
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.forum, color: AppColors.primary),
+              title: const Text('Red de apoyo entre pares', style: TextStyle(color: AppColors.textPrimary)),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.push(context, MaterialPageRoute(builder: (_) => const PantallaRedApoyo()));
+              },
+            ),
+            const Divider(color: AppColors.surface),
+            ListTile(
+              leading: const Icon(Icons.exit_to_app, color: Colors.redAccent),
+              title: const Text('Cerrar sesión', style: TextStyle(color: Colors.redAccent)),
+              onTap: () {
+                Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const PantallaFormulario()));
+              },
+            ),
           ],
+        ),
+      ),
+      body: Builder(
+        builder: (ctx) => _BienvenidaLeninPax(
+          onExplorar: () => Scaffold.of(ctx).openDrawer(),
         ),
       ),
     );
@@ -537,7 +494,229 @@ class PantallaPrincipal extends StatelessWidget {
 }
 
 // ==========================================
-// PESTAÑA 1: COMUNICACIÓN AUMENTATIVA (CAA)
+// BIENVENIDA: PERSONAJE LENIN PAX
+// ==========================================
+
+class _BienvenidaLeninPax extends StatefulWidget {
+  final VoidCallback onExplorar;
+  const _BienvenidaLeninPax({required this.onExplorar});
+
+  @override
+  State<_BienvenidaLeninPax> createState() => _BienvenidaLeninPaxState();
+}
+
+class _BienvenidaLeninPaxState extends State<_BienvenidaLeninPax> with SingleTickerProviderStateMixin {
+  int _burbuja = 0;
+  late AnimationController _ctrl;
+  late Animation<double> _fade;
+
+  static const _mensajes = [
+    '¡Hola! Me llamo Lenin Pax y seré tu guía en Orion Exis. 👋',
+    'Esta aplicación fue creada con mucho cariño para apoyar a niños y niñas con TEA y a sus familias.',
+    'Aquí encontrarás juegos interactivos, comunicación aumentativa, recursos y una red de apoyo.',
+    'Recuerda: no estás solo/a en este camino. Juntos podemos hacer cada día un poco más llevadero. 💚',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 450));
+    _fade = CurvedAnimation(parent: _ctrl, curve: Curves.easeIn);
+    _ctrl.forward();
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  void _siguiente() {
+    if (_burbuja < _mensajes.length - 1) {
+      _ctrl.reverse().then((_) {
+        if (mounted) {
+          setState(() => _burbuja++);
+          _ctrl.forward();
+        }
+      });
+    } else {
+      widget.onExplorar();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final esUltimo = _burbuja == _mensajes.length - 1;
+    return Container(
+      color: AppColors.background,
+      child: SafeArea(
+        child: Column(
+          children: [
+            // Personaje + burbuja en Stack
+            Expanded(
+              child: Stack(
+                children: [
+                  // Lenin Pax PNG sin fondo, alineado al fondo
+                  Positioned.fill(
+                    child: Image.asset(
+                      'assets/lenin_pax.png',
+                      fit: BoxFit.contain,
+                      alignment: Alignment.bottomCenter,
+                    ),
+                  ),
+
+                  // Burbuja de diálogo posicionada cerca de la boca
+                  Positioned(
+                    top: 18,
+                    left: 18,
+                    right: 18,
+                    child: FadeTransition(
+                      opacity: _fade,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(color: const Color(0xFF7E57C2), width: 2.2),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(0xFF7E57C2).withValues(alpha: 0.22),
+                                  blurRadius: 16,
+                                  offset: const Offset(0, 5),
+                                ),
+                              ],
+                            ),
+                            child: Text(
+                              _mensajes[_burbuja],
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: AppColors.textPrimary,
+                                fontSize: 17,
+                                height: 1.55,
+                              ),
+                            ),
+                          ),
+                          // Cola de burbuja apuntando hacia la boca (abajo-izquierda)
+                          Padding(
+                            padding: const EdgeInsets.only(left: 56),
+                            child: CustomPaint(
+                              size: const Size(22, 13),
+                              painter: _ColaBurbuja(),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // Indicadores y botón
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 6, 20, 20),
+              child: Column(
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: List.generate(
+                      _mensajes.length,
+                      (i) => AnimatedContainer(
+                        duration: const Duration(milliseconds: 300),
+                        margin: const EdgeInsets.symmetric(horizontal: 4),
+                        width: i == _burbuja ? 22 : 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: i == _burbuja ? const Color(0xFF7E57C2) : AppColors.surface,
+                          borderRadius: BorderRadius.circular(4),
+                          border: Border.all(color: const Color(0xFF7E57C2)),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 54,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF7E57C2),
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        elevation: 3,
+                      ),
+                      onPressed: _siguiente,
+                      child: Text(
+                        esUltimo ? '¡Explorar la app!' : 'Siguiente',
+                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ColaBurbuja extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Borde morado
+    final border = Paint()..color = const Color(0xFF7E57C2);
+    final pathBorder = Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width / 2, size.height)
+      ..close();
+    canvas.drawPath(pathBorder, border);
+
+    // Relleno blanco (deja el borde visible)
+    final fill = Paint()..color = Colors.white;
+    final pathFill = Path()
+      ..moveTo(2, 0)
+      ..lineTo(size.width - 2, 0)
+      ..lineTo(size.width / 2, size.height - 3)
+      ..close();
+    canvas.drawPath(pathFill, fill);
+  }
+
+  @override
+  bool shouldRepaint(_ColaBurbuja old) => false;
+}
+
+// ==========================================
+// PANTALLA: COMUNICACIÓN AUMENTATIVA
+// ==========================================
+
+class PantallaComunicacionAumentativa extends StatelessWidget {
+  const PantallaComunicacionAumentativa({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        backgroundColor: AppColors.background,
+        elevation: 0,
+        title: const Text('Comunicación Aumentativa', style: TextStyle(color: AppColors.primary)),
+        iconTheme: const IconThemeData(color: AppColors.textPrimary),
+      ),
+      body: const SeccionComunicacion(),
+    );
+  }
+}
+
+// ==========================================
+// SECCIÓN 1: COMUNICACIÓN AUMENTATIVA (CAA)
 // ==========================================
 class SeccionComunicacion extends StatefulWidget {
   const SeccionComunicacion({super.key});
@@ -820,32 +999,7 @@ class PantallaRecursosTEA extends StatelessWidget {
           ),
           const SizedBox(height: 10),
 
-          // 4. Síntomas y Señales de Alerta
-          Card(
-            color: colorTarjeta,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-            child: const ExpansionTile(
-              iconColor: Colors.teal,
-              collapsedIconColor: Colors.teal,
-              leading: Icon(Icons.warning_amber_rounded, color: Colors.teal),
-              title: Text('Síntomas y Señales de Alerta', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold)),
-              children: [
-                Padding(
-                  padding: EdgeInsets.all(16.0),
-                  child: Text(
-                    'La intensidad y combinación de los síntomas varía en cada persona, pero se agrupan en dos dominios nucleares:\n\n'
-                        '• Deficiencias persistentes en la comunicación y en la interacción social.\n'
-                        '• Patrones de comportamiento, intereses o actividades restrictivos y repetitivos.\n\n'
-                        'En la infancia temprana, las señales de alerta incluyen falta de respuesta a su nombre, ausencia de sonrisa social, dificultad para fijar la mirada e hiper o hiporeactividad a estímulos sensoriales (como luces o ruidos).',
-                    style: TextStyle(color: AppColors.textSecondary, height: 1.5, fontSize: 14),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
-
-          // 5. Mitos y Realidades
+          // 4. Mitos y Realidades
           Card(
             color: colorTarjeta,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
@@ -918,31 +1072,6 @@ class PantallaRecursosTEA extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 10),
-
-          // 8. Tecnología y Autismo
-          Card(
-            color: colorTarjeta,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-            child: const ExpansionTile(
-              iconColor: Colors.teal,
-              collapsedIconColor: Colors.teal,
-              leading: Icon(Icons.devices, color: Colors.teal),
-              title: Text('Tecnología y Autismo', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold)),
-              children: [
-                Padding(
-                  padding: EdgeInsets.all(16.0),
-                  child: Text(
-                    'El entorno digital ofrece predictibilidad y control, factores altamente compatibles con el perfil cognitivo del TEA:\n\n'
-                        '• Aplicaciones móviles: Funcionan como SAAC, agendas visuales y soportes para reducir la carga asistencial de la familia.\n'
-                        '• Inteligencia Artificial: Permite personalizar los planes de aprendizaje y optimizar los sistemas de detección temprana.\n'
-                        '• Realidad Virtual y Aumentada: Laboratorios seguros para practicar interacciones sociales y rutinas cotidianas sin consecuencias negativas reales.',
-                    style: TextStyle(color: AppColors.textSecondary, height: 1.5, fontSize: 14),
-                  ),
-                ),
-              ],
-            ),
-          ),
           const SizedBox(height: 30),
 
           // Botón de llamado a la acción
@@ -966,9 +1095,80 @@ class PantallaRecursosTEA extends StatelessWidget {
   }
 }
 
-// ==========================================
-// PANTALLA DE SELECCIÓN DE CHATBOT (SOLO IA)
-// ==========================================
+// =============================================================================
+// CHATBOT — MODELOS
+// =============================================================================
+
+class _MensajeChat {
+  final String texto;
+  final bool esUsuario;
+  _MensajeChat({required this.texto, required this.esUsuario});
+}
+
+class _AsistenteIA {
+  final String nombre;
+  final String descripcion;
+  final IconData icono;
+  final Color color;
+  final String sistemaPrompt;
+  final String saludo;
+  const _AsistenteIA({
+    required this.nombre,
+    required this.descripcion,
+    required this.icono,
+    required this.color,
+    required this.sistemaPrompt,
+    required this.saludo,
+  });
+}
+
+const List<_AsistenteIA> _asistentesDisponibles = [
+  _AsistenteIA(
+    nombre: 'Chiri',
+    descripcion: 'Amigable y paciente. Ideal para rutinas y habilidades sociales.',
+    icono: Icons.sentiment_satisfied_alt_rounded,
+    color: Color(0xFF4DB6AC),
+    sistemaPrompt:
+        'Eres Chiri, un asistente amigable y muy paciente para apoyar a niños y familias '
+        'con Trastorno del Espectro Autista (TEA). Hablas de forma simple, positiva y clara. '
+        'Ayudas con rutinas diarias, habilidades sociales y regulación emocional. '
+        'Usas frases cortas y ocasionalmente emojis amigables. '
+        'Respondes siempre en español latinoamericano.',
+    saludo: '¡Hola! Soy Chiri 🌟 Estoy aquí para apoyarte. ¿En qué puedo ayudarte hoy?',
+  ),
+  _AsistenteIA(
+    nombre: 'Lenin Pax',
+    descripcion: 'Lógico y estructurado. Especializado en orientar a padres y cuidadores.',
+    icono: Icons.psychology_alt_rounded,
+    color: Color(0xFF7E57C2),
+    sistemaPrompt:
+        'Eres Lenin Pax, un asistente especializado en apoyar a padres y cuidadores de personas '
+        'con Trastorno del Espectro Autista (TEA). Eres lógico, estructurado y preciso. '
+        'Ofreces información basada en evidencia sobre terapias, estrategias educativas y recursos. '
+        'Organizas tus respuestas en puntos claros cuando es útil. '
+        'Siempre recomiendas consultar profesionales para decisiones clínicas. '
+        'Respondes en español.',
+    saludo: 'Bienvenido. Soy Lenin Pax. ¿Qué información o estrategia necesitas sobre el TEA?',
+  ),
+  _AsistenteIA(
+    nombre: 'Exis',
+    descripcion: 'Creativo y divertido. Perfecto para emociones y actividades lúdicas.',
+    icono: Icons.smart_toy_rounded,
+    color: Color(0xFFFF8A65),
+    sistemaPrompt:
+        'Eres Exis, un asistente creativo, divertido y lleno de energía positiva para personas '
+        'con autismo y sus familias. Te especializas en el reconocimiento emocional y actividades lúdicas. '
+        'Usas emojis, propones juegos y celebras cada logro. '
+        'Haces el aprendizaje divertido y motivador. '
+        'Respondes en español latinoamericano con entusiasmo.',
+    saludo: '¡Hola hola! 🎉 Soy Exis y estoy súper contento de conocerte. ¿Jugamos y aprendemos juntos hoy? 🌈',
+  ),
+];
+
+// =============================================================================
+// PANTALLA DE SELECCIÓN DE ASISTENTE
+// =============================================================================
+
 class PantallaChatBot extends StatelessWidget {
   const PantallaChatBot({super.key});
 
@@ -977,37 +1177,34 @@ class PantallaChatBot extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Asistentes de Orion Exis'),
-        backgroundColor: AppColors.primary,
+        title: const Text('Asistentes IA',
+            style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold)),
+        backgroundColor: AppColors.background,
         elevation: 0,
+        iconTheme: const IconThemeData(color: AppColors.textPrimary),
       ),
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(16.0),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                '¿Con quién te gustaría platicar hoy?',
+                '¿Con quién quieres platicar?',
                 style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               const Text(
-                'Elige a uno de nuestros personajes para comenzar a practicar interacciones sociales o resolver tus dudas de forma segura.',
+                'Cada asistente está especializado en un área de apoyo para el TEA.',
                 style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
               ),
               const SizedBox(height: 24),
-
-              // Lista de Asistentes puros
               Expanded(
-                child: ListView(
-                  children: [
-                    _crearTarjetaAsistente('Chiri', 'Amigable y paciente. Ideal para practicar rutinas básicas.', Icons.sentiment_satisfied_alt, Colors.teal),
-                    const SizedBox(height: 12),
-                    _crearTarjetaAsistente('Lenin Pax', 'Lógico y estructurado. Perfecto para resolver dudas.', Icons.psychology_alt, Colors.purpleAccent),
-                    const SizedBox(height: 12),
-                    _crearTarjetaAsistente('Exis', 'Creativo y divertido. Excelente para juegos de emociones.', Icons.smart_toy, Colors.orangeAccent),
-                  ],
+                child: ListView.separated(
+                  itemCount: _asistentesDisponibles.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 12),
+                  itemBuilder: (context, i) =>
+                      _TarjetaAsistente(asistente: _asistentesDisponibles[i]),
                 ),
               ),
             ],
@@ -1016,25 +1213,406 @@ class PantallaChatBot extends StatelessWidget {
       ),
     );
   }
+}
 
-  Widget _crearTarjetaAsistente(String nombre, String descripcion, IconData icono, Color color) {
-    return Card(
+class _TarjetaAsistente extends StatelessWidget {
+  final _AsistenteIA asistente;
+  const _TarjetaAsistente({required this.asistente});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
       color: AppColors.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-        leading: CircleAvatar(
-          backgroundColor: color.withValues(alpha: 0.2),
-          radius: 25,
-          child: Icon(icono, color: color, size: 30),
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => _PantallaChatConversacion(asistente: asistente),
+          ),
         ),
-        title: Text(nombre, style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 18)),
-        subtitle: Padding(
-          padding: const EdgeInsets.only(top: 5),
-          child: Text(descripcion, style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Container(
+                width: 56, height: 56,
+                decoration: BoxDecoration(
+                  color: asistente.color.withValues(alpha: 0.15),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(asistente.icono, color: asistente.color, size: 30),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(asistente.nombre,
+                        style: const TextStyle(
+                            color: AppColors.textPrimary,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 17)),
+                    const SizedBox(height: 3),
+                    Text(asistente.descripcion,
+                        style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                  ],
+                ),
+              ),
+              const Icon(Icons.arrow_forward_ios_rounded,
+                  color: AppColors.textSecondary, size: 16),
+            ],
+          ),
         ),
-        trailing: const Icon(Icons.arrow_forward_ios, color: AppColors.textSecondary, size: 16),
-        onTap: () {},
+      ),
+    );
+  }
+}
+
+// =============================================================================
+// PANTALLA DE CONVERSACIÓN CON IA (GEMINI 1.5 FLASH — GRATUITO)
+// =============================================================================
+
+class _PantallaChatConversacion extends StatefulWidget {
+  final _AsistenteIA asistente;
+  const _PantallaChatConversacion({required this.asistente});
+
+  @override
+  State<_PantallaChatConversacion> createState() =>
+      __PantallaChatConversacionState();
+}
+
+class __PantallaChatConversacionState extends State<_PantallaChatConversacion>
+    with SingleTickerProviderStateMixin {
+  // ── Obtén tu clave GRATUITA en: https://aistudio.google.com/app/apikey ──
+  static const _apiKey = 'TU_API_KEY_AQUI';
+  // ─────────────────────────────────────────────────────────────────────────
+
+  final List<_MensajeChat> _mensajes = [];
+  final _ctrlTexto = TextEditingController();
+  final _scrollCtrl = ScrollController();
+  bool _cargando = false;
+  late AnimationController _dotsCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _dotsCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    )..repeat();
+    _mensajes.add(_MensajeChat(texto: widget.asistente.saludo, esUsuario: false));
+  }
+
+  @override
+  void dispose() {
+    _ctrlTexto.dispose();
+    _scrollCtrl.dispose();
+    _dotsCtrl.dispose();
+    super.dispose();
+  }
+
+  void _scrollAlFinal() {
+    Future.delayed(const Duration(milliseconds: 120), () {
+      if (_scrollCtrl.hasClients) {
+        _scrollCtrl.animateTo(
+          _scrollCtrl.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  Future<void> _enviarMensaje() async {
+    final texto = _ctrlTexto.text.trim();
+    if (texto.isEmpty || _cargando) return;
+    setState(() {
+      _mensajes.add(_MensajeChat(texto: texto, esUsuario: true));
+      _cargando = true;
+    });
+    _ctrlTexto.clear();
+    _scrollAlFinal();
+    try {
+      final respuesta = await _llamarGemini();
+      if (mounted) {
+        setState(() {
+          _mensajes.add(_MensajeChat(texto: respuesta, esUsuario: false));
+          _cargando = false;
+        });
+        _scrollAlFinal();
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _mensajes.add(_MensajeChat(
+            texto: 'No pude responder ahora 😔 Verifica tu conexión e intenta de nuevo.',
+            esUsuario: false,
+          ));
+          _cargando = false;
+        });
+        _scrollAlFinal();
+      }
+    }
+  }
+
+  Future<String> _llamarGemini() async {
+    if (_apiKey == 'TU_API_KEY_AQUI') {
+      await Future.delayed(const Duration(milliseconds: 800));
+      return 'Para activar el chat, obtén tu API key gratuita en aistudio.google.com '
+          'y reemplaza TU_API_KEY_AQUI en el código. 🔑 No se necesita tarjeta de crédito.';
+    }
+
+    final url = Uri.parse(
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=$_apiKey',
+    );
+
+    // Historial a partir del primer mensaje del usuario (Gemini requiere empezar con 'user')
+    final primerUser = _mensajes.indexWhere((m) => m.esUsuario);
+    final historial = _mensajes
+        .sublist(primerUser < 0 ? 0 : primerUser)
+        .map((m) => {
+              'role': m.esUsuario ? 'user' : 'model',
+              'parts': [
+                {'text': m.texto}
+              ],
+            })
+        .toList();
+
+    final response = await http
+        .post(
+          url,
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({
+            'contents': historial,
+            'systemInstruction': {
+              'parts': [
+                {'text': widget.asistente.sistemaPrompt}
+              ],
+            },
+            'generationConfig': {
+              'temperature': 0.75,
+              'maxOutputTokens': 512,
+            },
+          }),
+        )
+        .timeout(const Duration(seconds: 20));
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body) as Map<String, dynamic>;
+      return data['candidates'][0]['content']['parts'][0]['text'] as String;
+    } else {
+      final err = jsonDecode(response.body) as Map<String, dynamic>;
+      throw Exception(err['error']?['message'] ?? 'Error ${response.statusCode}');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        backgroundColor: AppColors.background,
+        elevation: 0,
+        iconTheme: const IconThemeData(color: AppColors.textPrimary),
+        title: Row(
+          children: [
+            Container(
+              width: 38, height: 38,
+              decoration: BoxDecoration(
+                color: widget.asistente.color.withValues(alpha: 0.15),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(widget.asistente.icono, color: widget.asistente.color, size: 22),
+            ),
+            const SizedBox(width: 10),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(widget.asistente.nombre,
+                    style: const TextStyle(
+                        color: AppColors.textPrimary,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16)),
+                const Text('En línea',
+                    style: TextStyle(color: AppColors.primary, fontSize: 11)),
+              ],
+            ),
+          ],
+        ),
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: ListView.builder(
+              controller: _scrollCtrl,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              itemCount: _mensajes.length + (_cargando ? 1 : 0),
+              itemBuilder: (_, i) {
+                if (i == _mensajes.length) return _buildIndicadorEscribiendo();
+                return _buildBurbuja(_mensajes[i]);
+              },
+            ),
+          ),
+          _buildInputArea(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBurbuja(_MensajeChat msg) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        mainAxisAlignment:
+            msg.esUsuario ? MainAxisAlignment.end : MainAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          if (!msg.esUsuario)
+            Container(
+              width: 30, height: 30,
+              margin: const EdgeInsets.only(right: 6, bottom: 2),
+              decoration: BoxDecoration(
+                color: widget.asistente.color.withValues(alpha: 0.15),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(widget.asistente.icono,
+                  color: widget.asistente.color, size: 16),
+            ),
+          Flexible(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              constraints: BoxConstraints(
+                  maxWidth: MediaQuery.of(context).size.width * 0.72),
+              decoration: BoxDecoration(
+                color: msg.esUsuario ? AppColors.primary : AppColors.surface,
+                borderRadius: BorderRadius.only(
+                  topLeft: const Radius.circular(18),
+                  topRight: const Radius.circular(18),
+                  bottomLeft: Radius.circular(msg.esUsuario ? 18 : 4),
+                  bottomRight: Radius.circular(msg.esUsuario ? 4 : 18),
+                ),
+              ),
+              child: Text(
+                msg.texto,
+                style: const TextStyle(
+                    color: AppColors.textPrimary, fontSize: 14.5, height: 1.4),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildIndicadorEscribiendo() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          Container(
+            width: 30, height: 30,
+            margin: const EdgeInsets.only(right: 6, bottom: 2),
+            decoration: BoxDecoration(
+              color: widget.asistente.color.withValues(alpha: 0.15),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(widget.asistente.icono,
+                color: widget.asistente.color, size: 16),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(18),
+                topRight: Radius.circular(18),
+                bottomRight: Radius.circular(18),
+                bottomLeft: Radius.circular(4),
+              ),
+            ),
+            child: AnimatedBuilder(
+              animation: _dotsCtrl,
+              builder: (_, _) => Row(
+                mainAxisSize: MainAxisSize.min,
+                children: List.generate(3, (i) {
+                  final t = (_dotsCtrl.value - i / 3 + 1) % 1.0;
+                  final opacity = t < 0.5 ? t * 2 : (1 - t) * 2;
+                  return Container(
+                    width: 7, height: 7,
+                    margin: const EdgeInsets.symmetric(horizontal: 2),
+                    decoration: BoxDecoration(
+                      color: AppColors.textSecondary
+                          .withValues(alpha: 0.3 + opacity * 0.7),
+                      shape: BoxShape.circle,
+                    ),
+                  );
+                }),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInputArea() {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+      decoration: const BoxDecoration(
+        color: AppColors.background,
+        border: Border(top: BorderSide(color: AppColors.surface, width: 1)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Row(
+          children: [
+            Expanded(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(24),
+                ),
+                child: TextField(
+                  controller: _ctrlTexto,
+                  maxLines: 4,
+                  minLines: 1,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(
+                    hintText: 'Escribe tu mensaje...',
+                    hintStyle: TextStyle(color: AppColors.textSecondary),
+                    border: InputBorder.none,
+                    contentPadding: EdgeInsets.symmetric(vertical: 12),
+                    isDense: true,
+                  ),
+                  style: const TextStyle(color: AppColors.textPrimary, fontSize: 15),
+                  onSubmitted: (_) => _enviarMensaje(),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            GestureDetector(
+              onTap: _enviarMensaje,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                width: 46, height: 46,
+                decoration: BoxDecoration(
+                  color: _cargando ? AppColors.textSecondary : AppColors.primary,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  _cargando
+                      ? Icons.hourglass_top_rounded
+                      : Icons.send_rounded,
+                  color: AppColors.background,
+                  size: 22,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1128,6 +1706,14 @@ class Historia {
   Historia({required this.id, required this.autor, required this.avatarUrl, required this.imageUrl});
 }
 
+class Comentario {
+  final String autor;
+  final String avatarUrl;
+  final String texto;
+  final String tiempo;
+  Comentario({required this.autor, required this.avatarUrl, required this.texto, required this.tiempo});
+}
+
 class Publicacion {
   final String id;
   final String autor;
@@ -1138,44 +1724,82 @@ class Publicacion {
   int likes;
   int comentarios;
   bool meGusta;
+  final List<Comentario> listaComentarios;
 
   Publicacion({
-    required this.id, required this.autor, required this.avatarUrl,
-    required this.tiempo, required this.contenido, this.postImageUrl,
-    this.likes = 0, this.comentarios = 0, this.meGusta = false,
-  });
+    required this.id,
+    required this.autor,
+    required this.avatarUrl,
+    required this.tiempo,
+    required this.contenido,
+    this.postImageUrl,
+    this.likes = 0,
+    this.comentarios = 0,
+    this.meGusta = false,
+    List<Comentario>? listaComentarios,
+  }) : listaComentarios = listaComentarios ?? [];
 }
 
 class ServicioRedSocial {
   static const String nombreUsuarioActual = 'Javier';
-  static const String avatarUsuarioActual = 'https://i.pravatar.cc/150?img=68';
+  static const String avatarUsuarioActual = 'https://i.pravatar.cc/150?img=63';
 
   static List<Historia> obtenerHistorias() {
     return [
-      Historia(id: 'h1', autor: 'Laura', avatarUrl: 'https://i.pravatar.cc/150?img=44', imageUrl: 'https://picsum.photos/seed/autismo1/400/700'),
-      Historia(id: 'h2', autor: 'Carlos', avatarUrl: 'https://i.pravatar.cc/150?img=33', imageUrl: 'https://picsum.photos/seed/terapia/400/700'),
-      Historia(id: 'h3', autor: 'Andrea', avatarUrl: 'https://i.pravatar.cc/150?img=45', imageUrl: 'https://picsum.photos/seed/parque/400/700'),
+      Historia(id: 'h1', autor: 'Laura',   avatarUrl: 'https://i.pravatar.cc/150?img=55', imageUrl: 'https://picsum.photos/seed/familia1/400/700'),
+      Historia(id: 'h2', autor: 'Carlos',  avatarUrl: 'https://i.pravatar.cc/150?img=57', imageUrl: 'https://picsum.photos/seed/terapia2/400/700'),
+      Historia(id: 'h3', autor: 'Andrea',  avatarUrl: 'https://i.pravatar.cc/150?img=61', imageUrl: 'https://picsum.photos/seed/parque3/400/700'),
+      Historia(id: 'h4', autor: 'Roberto', avatarUrl: 'https://i.pravatar.cc/150?img=65', imageUrl: 'https://picsum.photos/seed/juego4/400/700'),
+      Historia(id: 'h5', autor: 'Daniela', avatarUrl: 'https://i.pravatar.cc/150?img=53', imageUrl: 'https://picsum.photos/seed/hogar5/400/700'),
     ];
   }
 
   static List<Publicacion> obtenerPublicaciones() {
     return [
       Publicacion(
-        id: 'p1', autor: 'María López', avatarUrl: 'https://i.pravatar.cc/150?img=47', tiempo: 'Hace 15 min',
+        id: 'p1',
+        autor: 'María López',
+        avatarUrl: 'https://i.pravatar.cc/150?img=52',
+        tiempo: 'Hace 15 min',
         contenido: '¡Hoy mi hijo Mateo logró completar su rutina matutina sin necesidad de pictogramas! 🎉 Llevamos meses trabajando con su terapeuta y verlo tan independiente me llena el corazón. 💜',
-        likes: 142, comentarios: 28,
+        postImageUrl: 'https://images.unsplash.com/photo-1596464716127-f2a82984de30?w=600&q=80',
+        likes: 142,
+        comentarios: 28,
+        listaComentarios: [
+          Comentario(autor: 'Rosa Mendoza',  avatarUrl: 'https://i.pravatar.cc/150?img=51', texto: '¡Qué logro tan grande! Mi hijo también usa pictogramas y sé lo mucho que cuesta cada avance. ¡Felicidades! 🥹', tiempo: '8 min'),
+          Comentario(autor: 'Fernando Ruiz', avatarUrl: 'https://i.pravatar.cc/150?img=60', texto: 'Te comprendo perfectamente, es un proceso muy largo pero esos momentos lo valen todo. ¡Sigan adelante! 💪', tiempo: '5 min'),
+          Comentario(autor: 'Lucía Torres',  avatarUrl: 'https://i.pravatar.cc/150?img=66', texto: '¿Qué tipo de pictogramas usaban? Nosotros apenas empezamos y me gustaría saber más 🙏', tiempo: '2 min'),
+        ],
       ),
       Publicacion(
-        id: 'p2', autor: 'Carlos Ramírez', avatarUrl: 'https://i.pravatar.cc/150?img=33', tiempo: 'Hace 1 h',
-        contenido: 'Compartiendo el rincón sensorial que armamos para nuestra niña este fin de semana. Le ha ayudado muchísimo a autorregularse. ¿Alguien más tiene un espacio así?',
-        postImageUrl: 'https://picsum.photos/seed/rincon/600/400',
-        likes: 287, comentarios: 54,
+        id: 'p2',
+        autor: 'Carlos Ramírez',
+        avatarUrl: 'https://i.pravatar.cc/150?img=58',
+        tiempo: 'Hace 1 h',
+        contenido: 'Compartiendo el rincón sensorial que armamos para nuestra niña este fin de semana. Le ha ayudado muchísimo a autorregularse cuando llega del colegio. ¿Alguien más tiene un espacio así en casa?',
+        postImageUrl: 'https://images.unsplash.com/photo-1617791160505-6f00504e3519?w=600&q=80',
+        likes: 287,
+        comentarios: 54,
+        listaComentarios: [
+          Comentario(autor: 'Patricia Vega',  avatarUrl: 'https://i.pravatar.cc/150?img=56', texto: '¡Qué idea tan bonita! Nosotros también tenemos uno con luces de colores. A Emilio le ayuda muchísimo después de la escuela. ❤️', tiempo: '50 min'),
+          Comentario(autor: 'Jorge Castillo', avatarUrl: 'https://i.pravatar.cc/150?img=69', texto: 'Te comprendo, el rincón sensorial fue lo mejor que hicimos en casa. Muy interesante el diseño que armaron 👏', tiempo: '35 min'),
+          Comentario(autor: 'Valeria Soto',   avatarUrl: 'https://i.pravatar.cc/150?img=54', texto: '¿Usaron materiales especiales o cosas de casa? Me gustaría hacer uno similar para mi niño 🙌', tiempo: '18 min'),
+        ],
       ),
       Publicacion(
-        id: 'p3', autor: 'Ana y Diego', avatarUrl: 'https://i.pravatar.cc/150?img=32', tiempo: 'Hace 5 h',
-        contenido: 'Día de parque. Hoy hubo crisis sensorial por el ruido, pero logramos regularnos respirando juntos bajo un árbol. El bienestar de ellos siempre es primero. ❤️',
-        postImageUrl: 'https://picsum.photos/seed/naturaleza/600/450',
-        likes: 198, comentarios: 41,
+        id: 'p3',
+        autor: 'Ana y Diego',
+        avatarUrl: 'https://i.pravatar.cc/150?img=64',
+        tiempo: 'Hace 5 h',
+        contenido: 'Día de parque. Hoy hubo una crisis sensorial por el ruido, pero logramos regularnos respirando juntos bajo un árbol. Los días difíciles también enseñan. El bienestar de ellos siempre es primero. ❤️',
+        postImageUrl: 'https://images.unsplash.com/photo-1505503693641-1926193e8d57?w=600&q=80',
+        likes: 198,
+        comentarios: 41,
+        listaComentarios: [
+          Comentario(autor: 'Carmen Flores', avatarUrl: 'https://i.pravatar.cc/150?img=62', texto: 'Qué hermoso ese momento de respirar juntos 🌳 Nosotros usamos la técnica de contar hasta cinco. ¿A ustedes les funciona bien?', tiempo: '3 h'),
+          Comentario(autor: 'Héctor Morales', avatarUrl: 'https://i.pravatar.cc/150?img=67', texto: 'Te comprendo, los días difíciles también forman parte del camino. ¡Qué familia tan unida y tan fuerte! 🤍', tiempo: '2 h'),
+          Comentario(autor: 'Sofía Reyes',   avatarUrl: 'https://i.pravatar.cc/150?img=70', texto: 'Muy interesante tu experiencia. Mi hija también tiene hipersensibilidad al ruido, ¿usan audífonos especiales para salir?', tiempo: '1 h'),
+        ],
       ),
     ];
   }
@@ -1194,18 +1818,76 @@ class PantallaRedApoyo extends StatefulWidget {
 class _PantallaRedApoyoState extends State<PantallaRedApoyo> {
   late List<Historia> _historias;
   late List<Publicacion> _publicaciones;
+  final Set<String> _comentariosExpandidos = {};
+  final Map<String, TextEditingController> _ctrlComentarios = {};
+  bool _escribiendoPost = false;
+  final _ctrlNuevoPost = TextEditingController();
+  int _contadorPostId = 10;
 
   @override
   void initState() {
     super.initState();
     _historias = ServicioRedSocial.obtenerHistorias();
     _publicaciones = ServicioRedSocial.obtenerPublicaciones();
+    for (final pub in _publicaciones) {
+      _ctrlComentarios[pub.id] = TextEditingController();
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final ctrl in _ctrlComentarios.values) { ctrl.dispose(); }
+    _ctrlNuevoPost.dispose();
+    super.dispose();
   }
 
   void _toggleMeGusta(Publicacion publicacion) {
     setState(() {
       publicacion.meGusta = !publicacion.meGusta;
       publicacion.likes += publicacion.meGusta ? 1 : -1;
+    });
+  }
+
+  void _toggleComentarios(String pubId) {
+    setState(() {
+      if (_comentariosExpandidos.contains(pubId)) {
+        _comentariosExpandidos.remove(pubId);
+      } else {
+        _comentariosExpandidos.add(pubId);
+      }
+    });
+  }
+
+  void _enviarComentario(Publicacion pub) {
+    final ctrl = _ctrlComentarios[pub.id];
+    if (ctrl == null || ctrl.text.trim().isEmpty) return;
+    setState(() {
+      pub.listaComentarios.add(Comentario(
+        autor: ServicioRedSocial.nombreUsuarioActual,
+        avatarUrl: ServicioRedSocial.avatarUsuarioActual,
+        texto: ctrl.text.trim(),
+        tiempo: 'Ahora',
+      ));
+      pub.comentarios++;
+      ctrl.clear();
+    });
+  }
+
+  void _publicarPost() {
+    if (_ctrlNuevoPost.text.trim().isEmpty) return;
+    final id = 'p${++_contadorPostId}';
+    final nuevaPub = Publicacion(
+      id: id,
+      autor: ServicioRedSocial.nombreUsuarioActual,
+      avatarUrl: ServicioRedSocial.avatarUsuarioActual,
+      tiempo: 'Ahora mismo',
+      contenido: _ctrlNuevoPost.text.trim(),
+    );
+    setState(() {
+      _publicaciones.insert(0, nuevaPub);
+      _ctrlComentarios[id] = TextEditingController();
+      _ctrlNuevoPost.clear();
+      _escribiendoPost = false;
     });
   }
 
@@ -1245,20 +1927,99 @@ class _PantallaRedApoyoState extends State<PantallaRedApoyo> {
   }
 
   Widget _construirInputPublicacion() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-      child: Row(
-        children: [
-          const CircleAvatar(radius: 20, backgroundImage: NetworkImage(ServicioRedSocial.avatarUsuarioActual)),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(24)),
-              child: const Text('¿Qué estás pensando?', style: TextStyle(color: AppColors.textSecondary, fontSize: 15)),
-            ),
+    if (!_escribiendoPost) {
+      return GestureDetector(
+        onTap: () => setState(() => _escribiendoPost = true),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            children: [
+              const CircleAvatar(radius: 20, backgroundImage: NetworkImage(ServicioRedSocial.avatarUsuarioActual)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(24)),
+                  child: const Text('¿Qué estás pensando?', style: TextStyle(color: AppColors.textSecondary, fontSize: 15)),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(20)),
+                child: const Row(
+                  children: [
+                    Icon(Icons.photo_library_rounded, color: Colors.teal, size: 18),
+                    SizedBox(width: 4),
+                    Text('Foto', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                  ],
+                ),
+              ),
+            ],
           ),
-          IconButton(icon: const Icon(Icons.photo_library_rounded, color: Colors.teal), onPressed: () {}),
+        ),
+      );
+    }
+
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(16)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const CircleAvatar(radius: 18, backgroundImage: NetworkImage(ServicioRedSocial.avatarUsuarioActual)),
+              const SizedBox(width: 10),
+              const Text(
+                ServicioRedSocial.nombreUsuarioActual,
+                style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textPrimary, fontSize: 14),
+              ),
+              const Spacer(),
+              GestureDetector(
+                onTap: () => setState(() { _escribiendoPost = false; _ctrlNuevoPost.clear(); }),
+                child: const Icon(Icons.close_rounded, color: AppColors.textSecondary, size: 20),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _ctrlNuevoPost,
+            autofocus: true,
+            maxLines: 4,
+            minLines: 2,
+            decoration: const InputDecoration(
+              hintText: '¿Qué quieres compartir con la comunidad?',
+              hintStyle: TextStyle(color: AppColors.textSecondary),
+              border: InputBorder.none,
+              contentPadding: EdgeInsets.zero,
+              isDense: true,
+            ),
+            style: const TextStyle(color: AppColors.textPrimary, fontSize: 15, height: 1.4),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              TextButton(
+                onPressed: () => setState(() { _escribiendoPost = false; _ctrlNuevoPost.clear(); }),
+                child: const Text('Cancelar', style: TextStyle(color: AppColors.textSecondary)),
+              ),
+              const SizedBox(width: 8),
+              ElevatedButton(
+                onPressed: _publicarPost,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: AppColors.textPrimary,
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                  elevation: 0,
+                ),
+                child: const Text('Publicar', style: TextStyle(fontWeight: FontWeight.bold)),
+              ),
+            ],
+          ),
         ],
       ),
     );
@@ -1331,7 +2092,8 @@ class _PantallaRedApoyoState extends State<PantallaRedApoyo> {
 
   Widget _construirTarjetaPublicacion(Publicacion pub) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 8), color: AppColors.surface,
+      margin: const EdgeInsets.only(bottom: 8),
+      color: AppColors.surface,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1362,7 +2124,7 @@ class _PantallaRedApoyoState extends State<PantallaRedApoyo> {
             Image.network(pub.postImageUrl!, width: double.infinity, fit: BoxFit.cover),
           ] else const SizedBox(height: 12),
           Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             child: Row(
               children: [
                 const Icon(Icons.favorite, color: Colors.teal, size: 14),
@@ -1373,7 +2135,7 @@ class _PantallaRedApoyoState extends State<PantallaRedApoyo> {
               ],
             ),
           ),
-          const Divider(color: AppColors.surface, height: 1),
+          const Divider(color: AppColors.background, height: 1),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
@@ -1381,13 +2143,13 @@ class _PantallaRedApoyoState extends State<PantallaRedApoyo> {
                 child: InkWell(
                   onTap: () => _toggleMeGusta(pub),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    padding: const EdgeInsets.symmetric(vertical: 10),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(pub.meGusta ? Icons.favorite : Icons.favorite_border, color: pub.meGusta ? Colors.red : AppColors.textPrimary, size: 20),
                         const SizedBox(width: 6),
-                        Text('Me gusta', style: TextStyle(color: pub.meGusta ? Colors.red : AppColors.textPrimary)),
+                        Text('Me gusta', style: TextStyle(color: pub.meGusta ? Colors.red : AppColors.textPrimary, fontSize: 14)),
                       ],
                     ),
                   ),
@@ -1395,18 +2157,141 @@ class _PantallaRedApoyoState extends State<PantallaRedApoyo> {
               ),
               Expanded(
                 child: InkWell(
-                  onTap: () {},
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 12),
+                  onTap: () => _toggleComentarios(pub.id),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
-                      children: [Icon(Icons.comment_outlined, color: AppColors.textPrimary, size: 20), SizedBox(width: 6), Text('Comentar', style: TextStyle(color: AppColors.textPrimary))],
+                      children: [
+                        Icon(
+                          _comentariosExpandidos.contains(pub.id) ? Icons.comment_rounded : Icons.comment_outlined,
+                          color: _comentariosExpandidos.contains(pub.id) ? AppColors.primary : AppColors.textPrimary,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          'Comentar',
+                          style: TextStyle(
+                            color: _comentariosExpandidos.contains(pub.id) ? AppColors.primary : AppColors.textPrimary,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
               ),
             ],
           ),
+          if (pub.listaComentarios.isNotEmpty || _comentariosExpandidos.contains(pub.id)) ...[
+            const Divider(color: AppColors.background, height: 1),
+            _construirSeccionComentarios(pub),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _construirSeccionComentarios(Publicacion pub) {
+    final expandida = _comentariosExpandidos.contains(pub.id);
+    final visibles = expandida ? pub.listaComentarios : pub.listaComentarios.take(2).toList();
+    final ctrl = _ctrlComentarios[pub.id];
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ...visibles.map((c) => Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                CircleAvatar(radius: 16, backgroundImage: NetworkImage(c.avatarUrl)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: AppColors.background,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Text(c.autor, style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13)),
+                            const Spacer(),
+                            Text('Hace ${c.tiempo}', style: const TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+                          ],
+                        ),
+                        const SizedBox(height: 3),
+                        Text(c.texto, style: const TextStyle(color: AppColors.textPrimary, fontSize: 13.5, height: 1.35)),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          )),
+          if (!expandida && pub.listaComentarios.length > 2)
+            GestureDetector(
+              onTap: () => _toggleComentarios(pub.id),
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Text(
+                  'Ver ${pub.listaComentarios.length - 2} comentarios más...',
+                  style: const TextStyle(color: AppColors.primary, fontSize: 13, fontWeight: FontWeight.w600),
+                ),
+              ),
+            ),
+          if (expandida && ctrl != null) ...[
+            const SizedBox(height: 4),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                const CircleAvatar(
+                  radius: 16,
+                  backgroundImage: NetworkImage(ServicioRedSocial.avatarUsuarioActual),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: AppColors.background,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: TextField(
+                      controller: ctrl,
+                      decoration: const InputDecoration(
+                        hintText: 'Escribe un comentario...',
+                        hintStyle: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                        border: InputBorder.none,
+                        isDense: true,
+                        contentPadding: EdgeInsets.zero,
+                      ),
+                      style: const TextStyle(color: AppColors.textPrimary, fontSize: 13.5),
+                      onSubmitted: (_) => _enviarComentario(pub),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                GestureDetector(
+                  onTap: () => _enviarComentario(pub),
+                  child: Container(
+                    padding: const EdgeInsets.all(9),
+                    decoration: const BoxDecoration(
+                      color: AppColors.primary,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.send_rounded, color: AppColors.background, size: 16),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );
@@ -1437,60 +2322,52 @@ class JuegoClinico {
 
 const List<JuegoClinico> juegosDisponibles = [
   JuegoClinico(
-    id: 'secuencias_chiri',
-    titulo: 'Secuencias con Chiri',
-    descripcionCorta: 'Ordena las rutinas diarias paso a paso',
-    habilidadDesarrollada: 'Estructura y rutinas',
-    icono: Icons.view_timeline_rounded,
-    colorPrincipal: Colors.teal,
-  ),
-  JuegoClinico(
-    id: 'constelaciones_logicas',
-    titulo: 'Constelaciones Lógicas',
-    descripcionCorta: 'Une nodos estelares guiado por Lenin Pax',
-    habilidadDesarrollada: 'Patrones y lógica',
-    icono: Icons.auto_awesome_rounded,
-    colorPrincipal: Color(0xFF673AB7),
-  ),
-  JuegoClinico(
-    id: 'termometro_exis',
-    titulo: 'El Termómetro de Exis',
-    descripcionCorta: 'Empareja expresiones faciales con emociones',
-    habilidadDesarrollada: 'Reconocimiento emocional',
-    icono: Icons.sentiment_satisfied_rounded,
-    colorPrincipal: Color(0xFFFFB74D),
-  ),
-  JuegoClinico(
-    id: 'burbujas_calma',
-    titulo: 'Burbujas de Calma',
-    descripcionCorta: 'Toca la pantalla y crea burbujas con sonido de agua',
-    habilidadDesarrollada: 'Regulación sensorial',
-    icono: Icons.bubble_chart_rounded,
-    colorPrincipal: Color(0xFF4DD0E1),
-  ),
-  JuegoClinico(
-    id: 'clasificador_espacial',
-    titulo: 'Clasificador Espacial',
-    descripcionCorta: 'Arrastra objetos por forma o color a su planeta',
-    habilidadDesarrollada: 'Motricidad fina',
-    icono: Icons.public_rounded,
-    colorPrincipal: Color(0xFF9575CD),
-  ),
-  JuegoClinico(
-    id: 'respiracion_estelar',
-    titulo: 'Respiración Estelar',
-    descripcionCorta: 'Respira al ritmo de una estrella que crece y decrece',
-    habilidadDesarrollada: 'Control de ansiedad',
-    icono: Icons.star_rounded,
-    colorPrincipal: Color(0xFFFFD54F),
-  ),
-  JuegoClinico(
     id: 'memorama_casa',
     titulo: 'Memorama del Hogar',
     descripcionCorta: 'Encuentra los pares de objetos de casa y escucha su nombre',
     habilidadDesarrollada: 'Memoria y vocabulario',
     icono: Icons.grid_view_rounded,
     colorPrincipal: AppColors.secondary,
+  ),
+  JuegoClinico(
+    id: 'relaciona_hogar',
+    titulo: 'Relaciona el Hogar',
+    descripcionCorta: 'Lleva cada objeto a su lugar correcto en casa',
+    habilidadDesarrollada: 'Rutinas y orden',
+    icono: Icons.home_rounded,
+    colorPrincipal: Color(0xFF80CBC4),
+  ),
+  JuegoClinico(
+    id: 'secuencia_magica',
+    titulo: 'Secuencia Mágica',
+    descripcionCorta: 'Observa la secuencia de colores y repítela en el mismo orden',
+    habilidadDesarrollada: 'Memoria secuencial',
+    icono: Icons.colorize_rounded,
+    colorPrincipal: Color(0xFFEF5350),
+  ),
+  JuegoClinico(
+    id: 'atrapa_burbujas',
+    titulo: 'Atrapa las Burbujas',
+    descripcionCorta: 'Toca las burbujas y estrellas que flotan para hacerlas reventar',
+    habilidadDesarrollada: 'Causa-efecto y coordinación',
+    icono: Icons.bubble_chart_outlined,
+    colorPrincipal: Color(0xFF80DEEA),
+  ),
+  JuegoClinico(
+    id: 'espejo_emociones',
+    titulo: 'Espejo de Emociones',
+    descripcionCorta: 'Identifica cómo se siente el personaje y explora emociones con el slider',
+    habilidadDesarrollada: 'Reconocimiento emocional',
+    icono: Icons.mood_rounded,
+    colorPrincipal: Color(0xFFFFD54F),
+  ),
+  JuegoClinico(
+    id: 'ordena_caos',
+    titulo: 'Ordena el Caos',
+    descripcionCorta: 'Arrastra cada objeto a su categoría correcta: colores, formas o contexto',
+    habilidadDesarrollada: 'Clasificación y pensamiento lógico',
+    icono: Icons.category_rounded,
+    colorPrincipal: Color(0xFFA5D6A7),
   ),
 ];
 
@@ -1506,24 +2383,67 @@ class _PantallaJuegosState extends State<PantallaJuegos> {
   void _iniciarJuego(JuegoClinico juego) {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
 
-    // Verificamos si es el juego de las burbujas
-    if (juego.id == 'burbujas_calma') {
-      Navigator.push(
-        context,
-        PageRouteBuilder(
-          transitionDuration: const Duration(milliseconds: 600),
-          pageBuilder: (_, _, _) => const JuegoBurbujasCalma(),
-          transitionsBuilder: (_, animation, _, child) {
-            return FadeTransition(opacity: animation, child: child);
-          },
-        ),
-      );
-    } else if (juego.id == 'memorama_casa') {
+    if (juego.id == 'memorama_casa') {
       Navigator.push(
         context,
         PageRouteBuilder(
           transitionDuration: const Duration(milliseconds: 600),
           pageBuilder: (_, _, _) => const PantallaJuegoMemorama(),
+          transitionsBuilder: (_, animation, _, child) {
+            return FadeTransition(opacity: animation, child: child);
+          },
+        ),
+      );
+    } else if (juego.id == 'relaciona_hogar') {
+      Navigator.push(
+        context,
+        PageRouteBuilder(
+          transitionDuration: const Duration(milliseconds: 600),
+          pageBuilder: (_, _, _) => const PantallaJuegoRelacionaHogar(),
+          transitionsBuilder: (_, animation, _, child) {
+            return FadeTransition(opacity: animation, child: child);
+          },
+        ),
+      );
+    } else if (juego.id == 'secuencia_magica') {
+      Navigator.push(
+        context,
+        PageRouteBuilder(
+          transitionDuration: const Duration(milliseconds: 600),
+          pageBuilder: (_, _, _) => const PantallaJuegoSecuenciaMagica(),
+          transitionsBuilder: (_, animation, _, child) {
+            return FadeTransition(opacity: animation, child: child);
+          },
+        ),
+      );
+    } else if (juego.id == 'atrapa_burbujas') {
+      Navigator.push(
+        context,
+        PageRouteBuilder(
+          transitionDuration: const Duration(milliseconds: 600),
+          pageBuilder: (_, _, _) => const PantallaAtrapaBurbujas(),
+          transitionsBuilder: (_, animation, _, child) {
+            return FadeTransition(opacity: animation, child: child);
+          },
+        ),
+      );
+    } else if (juego.id == 'espejo_emociones') {
+      Navigator.push(
+        context,
+        PageRouteBuilder(
+          transitionDuration: const Duration(milliseconds: 600),
+          pageBuilder: (_, _, _) => const PantallaEspejoEmociones(),
+          transitionsBuilder: (_, animation, _, child) {
+            return FadeTransition(opacity: animation, child: child);
+          },
+        ),
+      );
+    } else if (juego.id == 'ordena_caos') {
+      Navigator.push(
+        context,
+        PageRouteBuilder(
+          transitionDuration: const Duration(milliseconds: 600),
+          pageBuilder: (_, _, _) => const PantallaJuegoOrdenaCaos(),
           transitionsBuilder: (_, animation, _, child) {
             return FadeTransition(opacity: animation, child: child);
           },
@@ -1896,28 +2816,13 @@ class _PantallaTestAutismoState extends State<PantallaTestAutismo> {
   int _indiceActual = 0;
   int _puntajeRiesgo = 0;
 
-  // Lista oficial de las 20 preguntas del M-CHAT-R
   final List<PreguntaTest> _preguntas = [
-    PreguntaTest(texto: '1. Si usted señala algo al otro lado de la habitación, ¿su hijo/a lo mira?', respuestaRiesgo: false),
-    PreguntaTest(texto: '2. ¿Alguna vez se ha preguntado si su hijo/a es sordo/a?', respuestaRiesgo: true),
-    PreguntaTest(texto: '3. ¿Su hijo/a juega a juegos de fantasía o imaginación?', respuestaRiesgo: false),
-    PreguntaTest(texto: '4. ¿A su hijo/a le gusta subirse a cosas?', respuestaRiesgo: false),
-    PreguntaTest(texto: '5. ¿Su hijo/a hace movimientos inusuales con los dedos cerca de sus ojos?', respuestaRiesgo: true),
-    PreguntaTest(texto: '6. ¿Su hijo/a señala con un dedo para pedir algo o buscar ayuda?', respuestaRiesgo: false),
-    PreguntaTest(texto: '7. ¿Su hijo/a señala con un dedo para mostrarle algo interesante?', respuestaRiesgo: false),
-    PreguntaTest(texto: '8. ¿Su hijo/a se interesa por otros niños/as?', respuestaRiesgo: false),
-    PreguntaTest(texto: '9. ¿Su hijo/a le muestra cosas acercándolas para que las vea, sin buscar ayuda?', respuestaRiesgo: false),
-    PreguntaTest(texto: '10. ¿Su hijo/a responde cuando lo llama por su nombre?', respuestaRiesgo: false),
-    PreguntaTest(texto: '11. ¿Cuándo usted le sonríe a su hijo/a, él/ella le devuelve la sonrisa?', respuestaRiesgo: false),
-    PreguntaTest(texto: '12. ¿A su hijo/a le molestan los ruidos cotidianos?', respuestaRiesgo: true),
-    PreguntaTest(texto: '13. ¿Su hijo/a camina?', respuestaRiesgo: false),
-    PreguntaTest(texto: '14. ¿Su hijo/a lo mira a los ojos cuando le habla, juega con él o lo viste?', respuestaRiesgo: false),
-    PreguntaTest(texto: '15. ¿Su hijo/a intenta imitar lo que usted hace?', respuestaRiesgo: false),
-    PreguntaTest(texto: '16. Si usted voltea a ver algo, ¿su hijo/a voltea a ver lo mismo?', respuestaRiesgo: false),
-    PreguntaTest(texto: '17. ¿Su hijo/a intenta que usted lo mire?', respuestaRiesgo: false),
-    PreguntaTest(texto: '18. ¿Su hijo/a entiende cuando usted le dice que haga algo?', respuestaRiesgo: false),
-    PreguntaTest(texto: '19. Si algo nuevo pasa, ¿su hijo/a lo mira a la cara para ver cómo reacciona?', respuestaRiesgo: false),
-    PreguntaTest(texto: '20. ¿A su hijo/a le gustan las actividades de movimiento?', respuestaRiesgo: false),
+    PreguntaTest(texto: '1. ¿Su hijo/a presenta dificultad para hablar? (¿Escucha fuerte a sonidos o no escucha?)', respuestaRiesgo: true),
+    PreguntaTest(texto: '2. ¿Su hijo/a presenta dificultad para hacer los mismos movimientos?', respuestaRiesgo: true),
+    PreguntaTest(texto: '3. ¿Su hijo/a presenta dificultad para seguir órdenes textuales?', respuestaRiesgo: true),
+    PreguntaTest(texto: '4. ¿Su hijo/a presenta dificultad para socializar?', respuestaRiesgo: true),
+    PreguntaTest(texto: '5. ¿Su hijo/a al escuchar sonidos inusuales se tapa los oídos?', respuestaRiesgo: true),
+    PreguntaTest(texto: '6. ¿Ha notado que su hijo/a hace un movimiento peculiar como aleteo con las manos?', respuestaRiesgo: true),
   ];
 
   void _responder(bool respuestaUsuario) {
@@ -2115,21 +3020,16 @@ class _PantallaTestAutismoState extends State<PantallaTestAutismo> {
     Color colorRiesgo = AppColors.primary;
     IconData iconoRiesgo = Icons.check_circle_outline;
 
-    if (_puntajeRiesgo <= 2) {
-      nivelRiesgo = 'Bajo Riesgo\n(Puntaje: $_puntajeRiesgo)';
-      recomendacion = 'El perfil actual no muestra señales de alerta significativas. Continúe observando el desarrollo de su hijo/a y acuda a sus revisiones pediátricas regulares.';
-      colorRiesgo = AppColors.primary;
-      iconoRiesgo = Icons.verified_rounded;
-    } else if (_puntajeRiesgo <= 7) {
-      nivelRiesgo = 'Riesgo Moderado\n(Puntaje: $_puntajeRiesgo)';
-      recomendacion = 'Se han detectado algunas señales de alerta. Es altamente recomendable programar una cita con su pediatra o un especialista en neurodesarrollo para una evaluación más profunda.';
+    if (_puntajeRiesgo >= 3) {
+      nivelRiesgo = 'Se recomienda ir con un especialista';
+      recomendacion = 'Las respuestas indican la presencia de varias señales de atención. Es importante consultar a un especialista en neurodesarrollo o pediatra para una evaluación más profunda y una intervención temprana.';
       colorRiesgo = Colors.orangeAccent;
       iconoRiesgo = Icons.info_outline_rounded;
     } else {
-      nivelRiesgo = 'Alto Riesgo\n(Puntaje: $_puntajeRiesgo)';
-      recomendacion = 'El cuestionario indica varias señales compatibles con neurodivergencia. Es muy importante que consulte a un especialista pronto para evaluar el inicio de una intervención temprana adecuada.';
-      colorRiesgo = AppColors.error;
-      iconoRiesgo = Icons.warning_rounded;
+      nivelRiesgo = 'Sin señales de alerta significativas';
+      recomendacion = 'El perfil actual no muestra señales de alerta destacadas. Continúe observando el desarrollo de su hijo/a y acuda a sus revisiones pediátricas regulares.';
+      colorRiesgo = AppColors.primary;
+      iconoRiesgo = Icons.verified_rounded;
     }
 
     return Column(
@@ -3710,6 +4610,969 @@ class _CaraFrente extends StatelessWidget {
   }
 }
 
+// =============================================================================
+// JUEGO: SECUENCIA MÁGICA (memoria secuencial estilo Simón)
+// =============================================================================
+
+class PantallaJuegoSecuenciaMagica extends StatefulWidget {
+  const PantallaJuegoSecuenciaMagica({super.key});
+
+  @override
+  State<PantallaJuegoSecuenciaMagica> createState() =>
+      _PantallaJuegoSecuenciaMagicaState();
+}
+
+class _PantallaJuegoSecuenciaMagicaState
+    extends State<PantallaJuegoSecuenciaMagica> {
+  final FlutterTts _tts = FlutterTts();
+
+  static const _nivelMaximo = 10;
+
+  static const _colores = [
+    Color(0xFFE53935),
+    Color(0xFF1E88E5),
+    Color(0xFF43A047),
+    Color(0xFFFDD835),
+  ];
+  static const _nombres = ['Rojo', 'Azul', 'Verde', 'Amarillo'];
+  static const _emojis = ['🔴', '🔵', '🟢', '🟡'];
+
+  List<int> _secuencia = [];
+  int _indiceJugador = 0;
+  bool _mostrandoSecuencia = false;
+  bool _juegoTerminado = false;
+  int _iluminado = -1;
+  int _nivel = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _tts.setLanguage('es-MX');
+    _tts.setSpeechRate(0.55);
+    _reiniciar();
+  }
+
+  @override
+  void dispose() {
+    _tts.stop();
+    super.dispose();
+  }
+
+  Future<void> _reiniciar() async {
+    setState(() {
+      _secuencia = [];
+      _indiceJugador = 0;
+      _mostrandoSecuencia = false;
+      _juegoTerminado = false;
+      _iluminado = -1;
+      _nivel = 0;
+    });
+    await Future.delayed(const Duration(milliseconds: 700));
+    if (mounted) _siguienteRonda();
+  }
+
+  Future<void> _siguienteRonda() async {
+    _secuencia.add(Random().nextInt(4));
+    setState(() {
+      _nivel = _secuencia.length;
+      _indiceJugador = 0;
+      _mostrandoSecuencia = true;
+    });
+    await _tts.speak('Observa');
+    await Future.delayed(const Duration(milliseconds: 600));
+    for (final idx in _secuencia) {
+      setState(() => _iluminado = idx);
+      await _tts.speak(_nombres[idx]);
+      await Future.delayed(const Duration(milliseconds: 650));
+      setState(() => _iluminado = -1);
+      await Future.delayed(const Duration(milliseconds: 250));
+    }
+    if (mounted) {
+      setState(() => _mostrandoSecuencia = false);
+      await _tts.speak('Tu turno');
+    }
+  }
+
+  Future<void> _presionar(int idx) async {
+    if (_mostrandoSecuencia || _juegoTerminado) return;
+
+    setState(() => _iluminado = idx);
+    await _tts.speak(_nombres[idx]);
+    await Future.delayed(const Duration(milliseconds: 380));
+    setState(() => _iluminado = -1);
+
+    if (idx != _secuencia[_indiceJugador]) {
+      await _tts.speak('¡Ups! Inténtalo de nuevo');
+      setState(() => _juegoTerminado = true);
+      return;
+    }
+
+    _indiceJugador++;
+
+    if (_indiceJugador == _secuencia.length) {
+      if (_nivel >= _nivelMaximo) {
+        if (mounted) {
+          Navigator.pushReplacement(
+            context,
+            PageRouteBuilder(
+              transitionDuration: const Duration(milliseconds: 500),
+              pageBuilder: (_, _, _) => _PantallaGanaste(
+                intentos: _nivel,
+                onReintentar: () => Navigator.pushReplacement(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => const PantallaJuegoSecuenciaMagica()),
+                ),
+              ),
+              transitionsBuilder: (_, animation, _, child) =>
+                  FadeTransition(opacity: animation, child: child),
+            ),
+          );
+        }
+      } else {
+        await _tts.speak('¡Muy bien!');
+        await Future.delayed(const Duration(milliseconds: 600));
+        if (mounted) _siguienteRonda();
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        backgroundColor: AppColors.background,
+        elevation: 0,
+        title: const Text('Secuencia Mágica',
+            style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold)),
+        iconTheme: const IconThemeData(color: AppColors.textPrimary),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh_rounded),
+            onPressed: _reiniciar,
+            tooltip: 'Reiniciar',
+          ),
+        ],
+      ),
+      body: _juegoTerminado ? _buildGameOver() : _buildJuego(),
+    );
+  }
+
+  Widget _buildJuego() {
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+        child: Column(
+          children: [
+            // Barra de nivel
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Nivel $_nivel / $_nivelMaximo',
+                  style: const TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold),
+                ),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 300),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: _mostrandoSecuencia
+                        ? const Color(0xFF7E57C2)
+                        : AppColors.primary,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    _mostrandoSecuencia ? '¡Observa!' : '¡Tu turno!',
+                    style: const TextStyle(
+                        color: Colors.white, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: LinearProgressIndicator(
+                value: _nivel / _nivelMaximo,
+                minHeight: 7,
+                backgroundColor: AppColors.surface,
+                valueColor:
+                    const AlwaysStoppedAnimation<Color>(AppColors.primary),
+              ),
+            ),
+            const SizedBox(height: 14),
+            // Puntos de progreso de la secuencia actual
+            SizedBox(
+              height: 18,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(_secuencia.length, (i) {
+                  final c = _colores[_secuencia[i]];
+                  final completado = i < _indiceJugador;
+                  return AnimatedContainer(
+                    duration: const Duration(milliseconds: 250),
+                    width: 14,
+                    height: 14,
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    decoration: BoxDecoration(
+                      color: completado ? c : c.withValues(alpha: 0.25),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: c, width: 1.5),
+                    ),
+                  );
+                }),
+              ),
+            ),
+            const Spacer(),
+            // Instrucción
+            Text(
+              _mostrandoSecuencia
+                  ? 'Memoriza el orden de los colores'
+                  : 'Toca los colores en el mismo orden',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 15,
+                  height: 1.4),
+            ),
+            const SizedBox(height: 24),
+            // Cuadrícula 2×2 de colores
+            GridView.count(
+              shrinkWrap: true,
+              crossAxisCount: 2,
+              mainAxisSpacing: 18,
+              crossAxisSpacing: 18,
+              children: List.generate(4, (i) {
+                final encendido = _iluminado == i;
+                return GestureDetector(
+                  onTap: () => _presionar(i),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 130),
+                    decoration: BoxDecoration(
+                      color: encendido
+                          ? _colores[i]
+                          : _colores[i].withValues(alpha: 0.38),
+                      borderRadius: BorderRadius.circular(26),
+                      border: Border.all(color: _colores[i], width: 3.5),
+                      boxShadow: encendido
+                          ? [
+                              BoxShadow(
+                                color: _colores[i].withValues(alpha: 0.65),
+                                blurRadius: 24,
+                                spreadRadius: 5,
+                              )
+                            ]
+                          : [],
+                    ),
+                    child: Center(
+                      child: Text(
+                        _emojis[i],
+                        style: TextStyle(
+                            fontSize: encendido ? 58 : 48),
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            ),
+            const Spacer(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildGameOver() {
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Text('😅', style: TextStyle(fontSize: 72)),
+            const SizedBox(height: 20),
+            const Text(
+              '¡Casi lo logras!',
+              style: TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 28,
+                  fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              'Llegaste al nivel $_nivel de $_nivelMaximo',
+              style: const TextStyle(
+                  color: AppColors.textSecondary, fontSize: 18),
+            ),
+            const SizedBox(height: 10),
+            const Text(
+              'La práctica mejora la memoria.\n¡Tú puedes!',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                  color: AppColors.textSecondary, fontSize: 15, height: 1.5),
+            ),
+            const SizedBox(height: 48),
+            SizedBox(
+              width: double.infinity,
+              height: 56,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: AppColors.textPrimary,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16)),
+                  elevation: 3,
+                ),
+                onPressed: _reiniciar,
+                child: const Text(
+                  'Intentar de nuevo',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// =============================================================================
+// JUEGO: ATRAPA LAS BURBUJAS (causa-efecto, regulación sensorial)
+// =============================================================================
+
+class _DatoBurbuja {
+  final int id;
+  final double xFrac;
+  final double size;
+  final Color color;
+  final int duracionMs;
+  const _DatoBurbuja({
+    required this.id,
+    required this.xFrac,
+    required this.size,
+    required this.color,
+    required this.duracionMs,
+  });
+}
+
+class _DatoPop {
+  final int id;
+  final double x, y, size;
+  final Color color;
+  const _DatoPop({required this.id, required this.x, required this.y, required this.size, required this.color});
+}
+
+class PantallaAtrapaBurbujas extends StatefulWidget {
+  const PantallaAtrapaBurbujas({super.key});
+
+  @override
+  State<PantallaAtrapaBurbujas> createState() => _PantallaAtrapaBurbujasState();
+}
+
+class _PantallaAtrapaBurbujasState extends State<PantallaAtrapaBurbujas>
+    with TickerProviderStateMixin {
+  final _rng = Random();
+  final List<_DatoBurbuja> _burbujas = [];
+  final List<_DatoPop> _pops = [];
+  final List<AnimationController> _popCtrls = [];
+  int _idCount = 0;
+  int _reventadas = 0;
+  bool _modoBurbujas = true;
+  Timer? _spawnTimer;
+  final _tts = FlutterTts();
+
+  static const _notas = ['la', 'mi', 're', 'sol', 'do', 'fa', 'si'];
+
+  static const _colores = [
+    Color(0xFF80DEEA),
+    Color(0xFFCE93D8),
+    Color(0xFF80CBC4),
+    Color(0xFFF48FB1),
+    Color(0xFF90CAF9),
+    Color(0xFFA5D6A7),
+    Color(0xFFFFCC80),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _tts.setLanguage('es-MX');
+    _tts.setPitch(2.0);
+    _tts.setSpeechRate(0.3);
+    _spawnTimer = Timer.periodic(const Duration(milliseconds: 1400), (_) {
+      if (mounted) _spawnBurbuja();
+    });
+    Future.delayed(const Duration(milliseconds: 400), () {
+      if (mounted) _spawnBurbuja();
+    });
+  }
+
+  @override
+  void dispose() {
+    _spawnTimer?.cancel();
+    _tts.stop();
+    for (final c in _popCtrls) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  void _spawnBurbuja() {
+    final id = _idCount++;
+    final size = 50.0 + _rng.nextDouble() * 52;
+    final xFrac = 0.05 + _rng.nextDouble() * 0.82;
+    final color = _colores[_rng.nextInt(_colores.length)];
+    final duracion = 4200 + _rng.nextInt(2800);
+
+    setState(() {
+      _burbujas.add(_DatoBurbuja(id: id, xFrac: xFrac, size: size, color: color, duracionMs: duracion));
+    });
+
+    Future.delayed(Duration(milliseconds: duracion + 300), () {
+      if (mounted) setState(() => _burbujas.removeWhere((b) => b.id == id));
+    });
+  }
+
+  void _reventar(_DatoBurbuja burbuja, Offset centro) {
+    setState(() {
+      _burbujas.removeWhere((b) => b.id == burbuja.id);
+      _reventadas++;
+    });
+    _spawnPop(centro, burbuja.size, burbuja.color);
+    _tts.speak(_notas[_rng.nextInt(_notas.length)]);
+  }
+
+  void _spawnPop(Offset pos, double size, Color color) {
+    final id = _idCount++;
+    final ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 480));
+    _popCtrls.add(ctrl);
+
+    setState(() {
+      _pops.add(_DatoPop(id: id, x: pos.dx, y: pos.dy, size: size, color: color));
+    });
+
+    ctrl.forward().then((_) {
+      if (mounted) {
+        setState(() => _pops.removeWhere((p) => p.id == id));
+        _popCtrls.remove(ctrl);
+        ctrl.dispose();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final screen = MediaQuery.of(context).size;
+
+    return Scaffold(
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFF0D1B2A), Color(0xFF12263A), Color(0xFF0A1F33)],
+          ),
+        ),
+        child: SafeArea(
+          child: Stack(
+            children: [
+              // Top bar
+              Positioned(
+                top: 0, left: 0, right: 0,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white70),
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                      Expanded(
+                        child: Text(
+                          _modoBurbujas ? 'Atrapa las Burbujas' : 'Atrapa las Estrellas',
+                          style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.bold),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                      // Botón para cambiar modo
+                      GestureDetector(
+                        onTap: () => setState(() => _modoBurbujas = !_modoBurbujas),
+                        child: Container(
+                          margin: const EdgeInsets.only(right: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            _modoBurbujas ? '⭐ Estrellas' : '🫧 Burbujas',
+                            style: const TextStyle(color: Colors.white70, fontSize: 13),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              // Contador
+              Positioned(
+                top: 54, left: 0, right: 0,
+                child: Center(
+                  child: Text(
+                    '$_reventadas ${_modoBurbujas ? "burbujas" : "estrellas"} atrapadas',
+                    style: const TextStyle(color: Colors.white38, fontSize: 13),
+                  ),
+                ),
+              ),
+
+              // Instrucción cuando no hay elementos
+              if (_burbujas.isEmpty)
+                Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(_modoBurbujas ? '🫧' : '⭐', style: const TextStyle(fontSize: 52)),
+                      const SizedBox(height: 14),
+                      Text(
+                        _modoBurbujas
+                            ? 'Toca las burbujas\nantes de que escapen'
+                            : 'Atrapa las estrellas\nantes de que vuelen',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: Colors.white24, fontSize: 17, height: 1.6),
+                      ),
+                    ],
+                  ),
+                ),
+
+              // Burbujas flotantes
+              ..._burbujas.map((b) => _BurbujaFlotante(
+                key: ValueKey(b.id),
+                dato: b,
+                screenSize: screen,
+                esBurbuja: _modoBurbujas,
+                onReventar: (pos) => _reventar(b, pos),
+              )),
+
+              // Efectos de explosión
+              ..._pops.map((p) => _EfectoPop(
+                key: ValueKey('pop_${p.id}'),
+                x: p.x, y: p.y, size: p.size, color: p.color,
+              )),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ---------- Burbuja / Estrella flotante individual ----------
+
+class _BurbujaFlotante extends StatefulWidget {
+  final _DatoBurbuja dato;
+  final Size screenSize;
+  final bool esBurbuja;
+  final void Function(Offset) onReventar;
+
+  const _BurbujaFlotante({
+    super.key,
+    required this.dato,
+    required this.screenSize,
+    required this.esBurbuja,
+    required this.onReventar,
+  });
+
+  @override
+  State<_BurbujaFlotante> createState() => _BurbujaFlotanteState();
+}
+
+class _BurbujaFlotanteState extends State<_BurbujaFlotante>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _ctrl;
+  late Animation<double> _yAnim;
+  late Animation<double> _xDrift;
+  late Animation<double> _opacityAnim;
+  late Animation<double> _scaleAnim;
+  late double _driftFin;
+
+  @override
+  void initState() {
+    super.initState();
+    _driftFin = (Random().nextDouble() - 0.5) * 50;
+    _ctrl = AnimationController(
+        vsync: this, duration: Duration(milliseconds: widget.dato.duracionMs));
+
+    _yAnim = Tween<double>(
+      begin: widget.screenSize.height + 10,
+      end: -widget.dato.size - 20,
+    ).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeIn));
+
+    _xDrift = Tween<double>(begin: 0, end: _driftFin)
+        .animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeInOut));
+
+    _opacityAnim = TweenSequence([
+      TweenSequenceItem(tween: Tween<double>(begin: 0, end: 1), weight: 8),
+      TweenSequenceItem(tween: Tween<double>(begin: 1, end: 0.88), weight: 76),
+      TweenSequenceItem(tween: Tween<double>(begin: 0.88, end: 0), weight: 16),
+    ]).animate(_ctrl);
+
+    _scaleAnim = TweenSequence([
+      TweenSequenceItem(tween: Tween<double>(begin: 0.2, end: 1.0), weight: 12),
+      TweenSequenceItem(tween: ConstantTween<double>(1.0), weight: 88),
+    ]).animate(_ctrl);
+
+    _ctrl.forward();
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final baseX = widget.dato.xFrac * widget.screenSize.width - widget.dato.size / 2;
+
+    return AnimatedBuilder(
+      animation: _ctrl,
+      builder: (context, child) {
+        final left = baseX + _xDrift.value;
+        final top = _yAnim.value;
+        return Positioned(
+          left: left,
+          top: top,
+          child: GestureDetector(
+            onTapDown: (_) {
+              widget.onReventar(Offset(
+                left + widget.dato.size / 2,
+                top + widget.dato.size / 2,
+              ));
+            },
+            child: Opacity(
+              opacity: _opacityAnim.value.clamp(0.0, 1.0),
+              child: Transform.scale(
+                scale: _scaleAnim.value,
+                child: widget.esBurbuja
+                    ? _BurbujaWidget(size: widget.dato.size, color: widget.dato.color)
+                    : _EstrellaWidget(size: widget.dato.size, color: widget.dato.color),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _BurbujaWidget extends StatelessWidget {
+  final double size;
+  final Color color;
+  const _BurbujaWidget({required this.size, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: RadialGradient(
+          center: const Alignment(-0.35, -0.35),
+          colors: [
+            Colors.white.withValues(alpha: 0.45),
+            color.withValues(alpha: 0.28),
+            color.withValues(alpha: 0.08),
+          ],
+          stops: const [0.0, 0.55, 1.0],
+        ),
+        border: Border.all(color: color.withValues(alpha: 0.75), width: 1.6),
+        boxShadow: [
+          BoxShadow(color: color.withValues(alpha: 0.35), blurRadius: 14, spreadRadius: 2),
+        ],
+      ),
+      child: Align(
+        alignment: const Alignment(-0.45, -0.45),
+        child: Container(
+          width: size * 0.18,
+          height: size * 0.18,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: Colors.white.withValues(alpha: 0.65),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EstrellaWidget extends StatelessWidget {
+  final double size;
+  final Color color;
+  const _EstrellaWidget({required this.size, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: CustomPaint(painter: _EstrellaPainter(color: color)),
+    );
+  }
+}
+
+class _EstrellaPainter extends CustomPainter {
+  final Color color;
+  const _EstrellaPainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final outerR = size.width / 2 * 0.88;
+    final innerR = outerR * 0.42;
+
+    final glow = Paint()
+      ..color = color.withValues(alpha: 0.35)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
+    final fill = Paint()..color = color;
+    final shine = Paint()..color = Colors.white.withValues(alpha: 0.72);
+
+    final path = Path();
+    for (int i = 0; i < 10; i++) {
+      final r = i.isEven ? outerR : innerR;
+      final angle = (i * pi / 5) - pi / 2;
+      final x = center.dx + r * cos(angle);
+      final y = center.dy + r * sin(angle);
+      if (i == 0) { path.moveTo(x, y); } else { path.lineTo(x, y); }
+    }
+    path.close();
+
+    canvas.drawPath(path, glow);
+    canvas.drawPath(path, fill);
+    canvas.drawCircle(
+      Offset(center.dx - outerR * 0.28, center.dy - outerR * 0.28),
+      outerR * 0.14,
+      shine,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_EstrellaPainter old) => false;
+}
+
+// ---------- Efecto de explosión al reventar ----------
+
+class _EfectoPop extends StatefulWidget {
+  final double x, y, size;
+  final Color color;
+
+  const _EfectoPop({super.key, required this.x, required this.y, required this.size, required this.color});
+
+  @override
+  State<_EfectoPop> createState() => _EfectoPopState();
+}
+
+class _EfectoPopState extends State<_EfectoPop> with SingleTickerProviderStateMixin {
+  late AnimationController _ctrl;
+  late Animation<double> _scale;
+  late Animation<double> _opacity;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 480));
+    _scale = Tween<double>(begin: 0.6, end: 2.4)
+        .animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOut));
+    _opacity = Tween<double>(begin: 1.0, end: 0.0)
+        .animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeIn));
+    _ctrl.forward();
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final half = widget.size / 2;
+    return AnimatedBuilder(
+      animation: _ctrl,
+      builder: (context, child) => Positioned(
+        left: widget.x - half,
+        top: widget.y - half,
+        child: IgnorePointer(
+          child: Opacity(
+            opacity: _opacity.value,
+            child: Transform.scale(
+              scale: _scale.value,
+              child: SizedBox(
+                width: widget.size,
+                height: widget.size,
+                child: CustomPaint(
+                  painter: _PopPainter(color: widget.color, progress: _ctrl.value),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PopPainter extends CustomPainter {
+  final Color color;
+  final double progress;
+  const _PopPainter({required this.color, required this.progress});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final r = size.width / 2;
+
+    // Anillo principal
+    canvas.drawCircle(
+      center,
+      r * 0.9,
+      Paint()
+        ..color = color.withValues(alpha: (1 - progress) * 0.8)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.5,
+    );
+
+    // Partículas radiales
+    const numParticulas = 8;
+    final particlePaint = Paint()..color = color.withValues(alpha: (1 - progress) * 0.9);
+    for (int i = 0; i < numParticulas; i++) {
+      final angle = (i * 2 * pi / numParticulas);
+      final dist = r * 0.5 + r * progress * 0.8;
+      final px = center.dx + dist * cos(angle);
+      final py = center.dy + dist * sin(angle);
+      canvas.drawCircle(Offset(px, py), 3.5 * (1 - progress), particlePaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PopPainter old) => old.progress != progress;
+}
+
+// =============================================================================
+// ANIMACIÓN DE ESTRELLAS PARA PANTALLAS DE VICTORIA
+// =============================================================================
+
+class _DatoEstrella {
+  final double x;
+  final double size;
+  final double delay;
+  final Color color;
+  const _DatoEstrella({required this.x, required this.size, required this.delay, required this.color});
+}
+
+class _EstrellasVictoria extends StatefulWidget {
+  const _EstrellasVictoria();
+  @override
+  State<_EstrellasVictoria> createState() => _EstrellasVictoriaState();
+}
+
+class _EstrellasVictoriaState extends State<_EstrellasVictoria>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _ctrl;
+  late List<_DatoEstrella> _estrellas;
+
+  static const _colores = [
+    Color(0xFFFFD54F),
+    Color(0xFFA8C5B5),
+    Color(0xFFC8B8DB),
+    Color(0xFFF4B89A),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    final rng = Random();
+    _estrellas = List.generate(8, (i) => _DatoEstrella(
+      x: 0.06 + rng.nextDouble() * 0.88,
+      size: 7 + rng.nextDouble() * 9,
+      delay: rng.nextDouble(),
+      color: _colores[rng.nextInt(_colores.length)],
+    ));
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2600),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _ctrl,
+      builder: (_, _) => CustomPaint(
+        painter: _EstrelasPainter(_estrellas, _ctrl.value),
+        size: Size.infinite,
+      ),
+    );
+  }
+}
+
+class _EstrelasPainter extends CustomPainter {
+  final List<_DatoEstrella> estrellas;
+  final double progress;
+
+  const _EstrelasPainter(this.estrellas, this.progress);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (final e in estrellas) {
+      final phase = (progress + e.delay) % 1.0;
+      final y = size.height * (1.0 - phase * 0.78);
+      final x = size.width * e.x + sin(phase * pi * 2) * 10;
+      final opacity = phase < 0.12
+          ? phase / 0.12
+          : phase > 0.72
+              ? 1.0 - (phase - 0.72) / 0.28
+              : 1.0;
+      _dibujarEstrella(
+        canvas,
+        Offset(x, y),
+        e.size,
+        e.color.withValues(alpha: opacity * 0.78),
+      );
+    }
+  }
+
+  void _dibujarEstrella(Canvas canvas, Offset center, double radio, Color color) {
+    final paint = Paint()..color = color..style = PaintingStyle.fill;
+    final path = Path();
+    final inner = radio * 0.42;
+    for (int i = 0; i < 10; i++) {
+      final r = i.isEven ? radio : inner;
+      final angle = i * pi / 5 - pi / 2;
+      final p = Offset(center.dx + r * cos(angle), center.dy + r * sin(angle));
+      i == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
+    }
+    path.close();
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(_EstrelasPainter old) => old.progress != progress;
+}
+
 // -----------------------------------------------------------------------
 class _PantallaGanaste extends StatefulWidget {
   final int intentos;
@@ -3742,67 +5605,1550 @@ class _PantallaGanasteState extends State<_PantallaGanaste> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(32),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  width: 110,
-                  height: 110,
-                  decoration: const BoxDecoration(
-                    color: AppColors.primary,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.emoji_events_rounded,
-                    color: AppColors.background,
-                    size: 60,
-                  ),
+      body: Stack(
+        children: [
+          const _EstrellasVictoria(),
+          SafeArea(
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(32),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 110,
+                      height: 110,
+                      decoration: const BoxDecoration(
+                        color: AppColors.primary,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.emoji_events_rounded,
+                        color: AppColors.background,
+                        size: 60,
+                      ),
+                    ),
+                    const SizedBox(height: 28),
+                    const Text(
+                      '¡Lo lograste!',
+                      style: TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 28,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      'Encontraste todos los pares\nen ${widget.intentos} intentos',
+                      style: const TextStyle(color: AppColors.textSecondary, fontSize: 16),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 36),
+                    ElevatedButton.icon(
+                      onPressed: widget.onReintentar,
+                      icon: const Icon(Icons.refresh_rounded),
+                      label: const Text('Jugar otra vez'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: AppColors.textPrimary,
+                        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12)),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text(
+                        'Volver a los juegos',
+                        style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 28),
-                const Text(
-                  'Lo lograste!',
-                  style: TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  'Encontraste todos los pares\nen ${widget.intentos} intentos',
-                  style: const TextStyle(color: AppColors.textSecondary, fontSize: 16),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 36),
-                ElevatedButton.icon(
-                  onPressed: widget.onReintentar,
-                  icon: const Icon(Icons.refresh_rounded),
-                  label: const Text('Jugar otra vez'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: AppColors.textPrimary,
-                    padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12)),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text(
-                    'Volver a los juegos',
-                    style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
-                  ),
-                ),
-              ],
+              ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// =============================================================================
+// RELACIONA EL HOGAR
+// =============================================================================
+
+class _ParHogar {
+  final String objeto;
+  final String emojiObjeto;
+  final String destino;
+  final String emojiDestino;
+  final Color color;
+
+  const _ParHogar({
+    required this.objeto,
+    required this.emojiObjeto,
+    required this.destino,
+    required this.emojiDestino,
+    required this.color,
+  });
+}
+
+const List<_ParHogar> _paresHogar = [
+  _ParHogar(
+    objeto: 'Papel',
+    emojiObjeto: '📄',
+    destino: 'Bote de basura',
+    emojiDestino: '🗑️',
+    color: Color(0xFFC8E6C9),
+  ),
+  _ParHogar(
+    objeto: 'Plato sucio',
+    emojiObjeto: '🍽️',
+    destino: 'Fregadero',
+    emojiDestino: '💧',
+    color: Color(0xFFB3E5FC),
+  ),
+  _ParHogar(
+    objeto: 'Ropa sucia',
+    emojiObjeto: '👕',
+    destino: 'Lavadora',
+    emojiDestino: '🌀',
+    color: Color(0xFFE1BEE7),
+  ),
+  _ParHogar(
+    objeto: 'Leche',
+    emojiObjeto: '🥛',
+    destino: 'Refrigerador',
+    emojiDestino: '❄️',
+    color: Color(0xFFFFF9C4),
+  ),
+  _ParHogar(
+    objeto: 'Libro',
+    emojiObjeto: '📖',
+    destino: 'Librero',
+    emojiDestino: '📚',
+    color: Color(0xFFFFCCBC),
+  ),
+  _ParHogar(
+    objeto: 'Zapatos',
+    emojiObjeto: '👟',
+    destino: 'Entrada de casa',
+    emojiDestino: '🚪',
+    color: Color(0xFFDCEDC8),
+  ),
+];
+
+class PantallaJuegoRelacionaHogar extends StatefulWidget {
+  const PantallaJuegoRelacionaHogar({super.key});
+
+  @override
+  State<PantallaJuegoRelacionaHogar> createState() =>
+      _PantallaJuegoRelacionaHogarState();
+}
+
+class _PantallaJuegoRelacionaHogarState
+    extends State<PantallaJuegoRelacionaHogar> {
+  final FlutterTts _tts = FlutterTts();
+  late List<_ParHogar> _pares;
+  late List<_ParHogar> _opciones;
+  int _indice = 0;
+  int _aciertos = 0;
+  bool _respondido = false;
+  int? _seleccionada;
+  bool _terminado = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _tts.setLanguage('es-MX');
+    _tts.setSpeechRate(0.45);
+    _pares = List.from(_paresHogar)..shuffle(Random());
+    _opciones = _generarOpciones(0);
+    _hablarPregunta();
+  }
+
+  @override
+  void dispose() {
+    _tts.stop();
+    super.dispose();
+  }
+
+  List<_ParHogar> _generarOpciones(int indice) {
+    final correcto = _pares[indice];
+    final distractores = List<_ParHogar>.from(_paresHogar)
+      ..removeWhere((p) => p.destino == correcto.destino)
+      ..shuffle(Random());
+    return ([correcto, ...distractores.take(3)]..shuffle(Random()));
+  }
+
+  void _hablarPregunta() {
+    Future.delayed(const Duration(milliseconds: 300), () {
+      if (mounted) _tts.speak('¿Dónde va ${_pares[_indice].objeto}?');
+    });
+  }
+
+  Future<void> _seleccionar(int i) async {
+    if (_respondido) return;
+    final esCorrecta = _opciones[i].destino == _pares[_indice].destino;
+    setState(() {
+      _respondido = true;
+      _seleccionada = i;
+      if (esCorrecta) _aciertos++;
+    });
+    if (esCorrecta) {
+      _tts.speak('¡Muy bien!');
+    } else {
+      _tts.speak('${_pares[_indice].objeto} va al ${_pares[_indice].destino}');
+    }
+    await Future.delayed(const Duration(milliseconds: 1500));
+    if (!mounted) return;
+    if (_indice + 1 >= _pares.length) {
+      setState(() => _terminado = true);
+      _tts.speak('¡Terminaste!');
+    } else {
+      final next = _indice + 1;
+      final opciones = _generarOpciones(next);
+      setState(() {
+        _indice = next;
+        _respondido = false;
+        _seleccionada = null;
+        _opciones = opciones;
+      });
+      _hablarPregunta();
+    }
+  }
+
+  void _reiniciar() {
+    _pares = List.from(_paresHogar)..shuffle(Random());
+    final opciones = _generarOpciones(0);
+    setState(() {
+      _indice = 0;
+      _aciertos = 0;
+      _respondido = false;
+      _seleccionada = null;
+      _terminado = false;
+      _opciones = opciones;
+    });
+    _hablarPregunta();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_terminado) return _buildGanaste();
+    final par = _pares[_indice];
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        backgroundColor: AppColors.background,
+        elevation: 0,
+        title: const Text(
+          'Relaciona el Hogar',
+          style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold),
+        ),
+        iconTheme: const IconThemeData(color: AppColors.textPrimary),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: Center(
+              child: Text(
+                '${_indice + 1} / ${_pares.length}',
+                style: const TextStyle(color: AppColors.textSecondary, fontSize: 15),
+              ),
+            ),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+          child: Column(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: LinearProgressIndicator(
+                  value: (_indice + 1) / _pares.length,
+                  minHeight: 6,
+                  backgroundColor: AppColors.surface,
+                  valueColor:
+                      const AlwaysStoppedAnimation<Color>(AppColors.primary),
+                ),
+              ),
+              const SizedBox(height: 24),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: 24),
+                decoration: BoxDecoration(
+                  color: par.color,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Column(
+                  children: [
+                    Text(par.emojiObjeto,
+                        style: const TextStyle(fontSize: 68)),
+                    const SizedBox(height: 8),
+                    Text(
+                      par.objeto,
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              const Text(
+                '¿Dónde va?',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 14),
+              Expanded(
+                child: GridView.builder(
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate:
+                      const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                    childAspectRatio: 1.4,
+                  ),
+                  itemCount: _opciones.length,
+                  itemBuilder: (_, i) {
+                    final esCorrecta = _opciones[i].destino == par.destino;
+                    Color bg = AppColors.surface;
+                    Color border = Colors.transparent;
+                    if (_respondido) {
+                      if (_seleccionada == i) {
+                        bg = esCorrecta
+                            ? const Color(0xFFA5D6A7)
+                            : const Color(0xFFEF9A9A);
+                        border = esCorrecta
+                            ? const Color(0xFF43A047)
+                            : const Color(0xFFE53935);
+                      } else if (esCorrecta) {
+                        bg = const Color(0xFFA5D6A7);
+                        border = const Color(0xFF43A047);
+                      }
+                    }
+                    return GestureDetector(
+                      onTap: () => _seleccionar(i),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 250),
+                        decoration: BoxDecoration(
+                          color: bg,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: border, width: 2.5),
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(_opciones[i].emojiDestino,
+                                style: const TextStyle(fontSize: 40)),
+                            const SizedBox(height: 6),
+                            Text(
+                              _opciones[i].destino,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textPrimary,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
           ),
         ),
       ),
     );
   }
+
+  Widget _buildGanaste() {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: Stack(
+        children: [
+          const _EstrellasVictoria(),
+          SafeArea(
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(32),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 110,
+                      height: 110,
+                      decoration: const BoxDecoration(
+                        color: AppColors.primary,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.emoji_events_rounded,
+                          color: AppColors.background, size: 60),
+                    ),
+                    const SizedBox(height: 28),
+                    const Text(
+                      '¡Muy bien!',
+                      style: TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 28,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      'Pusiste $_aciertos de ${_pares.length}\nobjetos en su lugar',
+                      style: const TextStyle(
+                          color: AppColors.textSecondary, fontSize: 16),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 36),
+                    ElevatedButton.icon(
+                      onPressed: _reiniciar,
+                      icon: const Icon(Icons.refresh_rounded),
+                      label: const Text('Jugar otra vez'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: AppColors.textPrimary,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 28, vertical: 14),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12)),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text(
+                        'Volver a los juegos',
+                        style: TextStyle(
+                            color: AppColors.textSecondary, fontSize: 14),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
+
+
+// =============================================================================
+// JUEGO: EL ESPEJO DE LAS EMOCIONES
+// =============================================================================
+
+class _EmocionData {
+  final String nombre;
+  final String emoji;
+  final double alegria;
+  final double sorpresa;
+  final double enojo;
+  final Color colorCara;
+
+  const _EmocionData({
+    required this.nombre,
+    required this.emoji,
+    required this.alegria,
+    required this.sorpresa,
+    required this.enojo,
+    required this.colorCara,
+  });
+}
+
+const _listaEmociones = [
+  _EmocionData(nombre: 'Alegría',  emoji: '😄', alegria:  1.0, sorpresa: 0.0, enojo: 0.0, colorCara: Color(0xFFFFD54F)),
+  _EmocionData(nombre: 'Tristeza', emoji: '😢', alegria: -1.0, sorpresa: 0.0, enojo: 0.0, colorCara: Color(0xFF90CAF9)),
+  _EmocionData(nombre: 'Enojo',    emoji: '😠', alegria: -0.6, sorpresa: 0.0, enojo: 1.0, colorCara: Color(0xFFEF9A9A)),
+  _EmocionData(nombre: 'Sorpresa', emoji: '😮', alegria:  0.2, sorpresa: 1.0, enojo: 0.0, colorCara: Color(0xFFFFF59D)),
+  _EmocionData(nombre: 'Miedo',    emoji: '😨', alegria: -0.8, sorpresa: 0.6, enojo: 0.0, colorCara: Color(0xFFCFD8DC)),
+  _EmocionData(nombre: 'Calma',    emoji: '😌', alegria:  0.4, sorpresa: 0.0, enojo: 0.0, colorCara: Color(0xFFA5D6A7)),
+];
+
+// ── Pantalla principal ────────────────────────────────────────────────────────
+
+class PantallaEspejoEmociones extends StatefulWidget {
+  const PantallaEspejoEmociones({super.key});
+  @override
+  State<PantallaEspejoEmociones> createState() => _PantallaEspejoEmocionesState();
+}
+
+class _PantallaEspejoEmocionesState extends State<PantallaEspejoEmociones> {
+  bool _modoSlider = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        backgroundColor: AppColors.background,
+        elevation: 0,
+        title: const Text('Espejo de Emociones',
+            style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold)),
+        iconTheme: const IconThemeData(color: AppColors.textPrimary),
+        actions: [
+          GestureDetector(
+            onTap: () => setState(() => _modoSlider = !_modoSlider),
+            child: Container(
+              margin: const EdgeInsets.only(right: 14),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: _modoSlider
+                    ? AppColors.secondary.withValues(alpha: 0.85)
+                    : AppColors.primary.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                _modoSlider ? '🎯 Adivinar' : '🎚️ Explorar',
+                style: TextStyle(
+                  color: _modoSlider ? Colors.white : AppColors.primary,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+      body: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 380),
+        child: _modoSlider
+            ? const _ModoSlider(key: ValueKey('slider'))
+            : const _ModoIdentificacion(key: ValueKey('ident')),
+      ),
+    );
+  }
+}
+
+// ── Modo 1: Identificación ───────────────────────────────────────────────────
+
+class _ModoIdentificacion extends StatefulWidget {
+  const _ModoIdentificacion({super.key});
+  @override
+  State<_ModoIdentificacion> createState() => _ModoIdentificacionState();
+}
+
+class _ModoIdentificacionState extends State<_ModoIdentificacion>
+    with SingleTickerProviderStateMixin {
+  final FlutterTts _tts = FlutterTts();
+  final _rng = Random();
+
+  late List<_EmocionData> _rondas;
+  late List<_EmocionData> _opciones;
+  int _rondaActual = 0;
+  int _aciertos = 0;
+  String? _respuesta;
+  bool _correcta = false;
+  bool _completo = false;
+
+  late AnimationController _feedbackCtrl;
+  late Animation<double> _feedbackScale;
+
+  @override
+  void initState() {
+    super.initState();
+    _tts.setLanguage('es-MX');
+    _tts.setSpeechRate(0.5);
+    _feedbackCtrl = AnimationController(
+        vsync: this, duration: const Duration(milliseconds: 350));
+    _feedbackScale = Tween<double>(begin: 1.0, end: 1.12)
+        .animate(CurvedAnimation(parent: _feedbackCtrl, curve: Curves.elasticOut));
+    _prepararRondas();
+  }
+
+  @override
+  void dispose() {
+    _tts.stop();
+    _feedbackCtrl.dispose();
+    super.dispose();
+  }
+
+  void _prepararRondas() {
+    _rondas = List.from(_listaEmociones)..shuffle(_rng);
+    _rondaActual = 0;
+    _aciertos = 0;
+    _completo = false;
+    _prepararOpciones();
+  }
+
+  void _prepararOpciones() {
+    final correcta = _rondas[_rondaActual];
+    final otras = List<_EmocionData>.from(_listaEmociones)
+      ..removeWhere((e) => e.nombre == correcta.nombre)
+      ..shuffle(_rng);
+    _opciones = [correcta, otras[0], otras[1]]..shuffle(_rng);
+    _respuesta = null;
+  }
+
+  Future<void> _responder(String nombre) async {
+    if (_respuesta != null) return;
+    final nombreCorrecto = _rondas[_rondaActual].nombre;
+    final esCorrecta = nombre == nombreCorrecto;
+
+    setState(() {
+      _respuesta = nombre;
+      _correcta = esCorrecta;
+      if (esCorrecta) _aciertos++;
+    });
+
+    if (esCorrecta) {
+      _feedbackCtrl.forward().then((_) => _feedbackCtrl.reverse());
+      await _tts.speak('Muy bien, es $nombreCorrecto');
+    } else {
+      await _tts.speak('Era $nombreCorrecto');
+    }
+
+    await Future.delayed(const Duration(milliseconds: 1700));
+    if (!mounted) return;
+
+    if (_rondaActual < _rondas.length - 1) {
+      setState(() {
+        _rondaActual++;
+        _prepararOpciones();
+      });
+    } else {
+      setState(() => _completo = true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_completo) { return _buildCompletado(); }
+
+    final emocion = _rondas[_rondaActual];
+
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Column(
+          children: [
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Text('${_rondaActual + 1} / ${_rondas.length}',
+                    style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                      value: _rondaActual / _rondas.length,
+                      minHeight: 6,
+                      backgroundColor: AppColors.surface,
+                      valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primary),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Text('$_aciertos ✓',
+                    style: const TextStyle(
+                        color: AppColors.primary, fontSize: 13, fontWeight: FontWeight.bold)),
+              ],
+            ),
+            const SizedBox(height: 20),
+            const Text('¿Qué siente este personaje?',
+                style: TextStyle(color: AppColors.textPrimary, fontSize: 18, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 20),
+
+            ScaleTransition(
+              scale: _feedbackScale,
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 320),
+                child: SizedBox(
+                  key: ValueKey(_rondaActual),
+                  width: 190,
+                  height: 190,
+                  child: CustomPaint(
+                    painter: _RostroPainter(
+                      alegria: emocion.alegria,
+                      sorpresa: emocion.sorpresa,
+                      enojo: emocion.enojo,
+                      colorCara: emocion.colorCara,
+                      feedbackCorrecto: _respuesta != null && _correcta,
+                      feedbackIncorrecto: _respuesta != null && !_correcta,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+            const Spacer(),
+
+            ...List.generate(3, (i) {
+              final opcion = _opciones[i];
+              final seleccionada = _respuesta == opcion.nombre;
+              final esCorrecta = opcion.nombre == _rondas[_rondaActual].nombre;
+              Color bgColor = AppColors.surface;
+              Color borderColor = AppColors.surface;
+
+              if (_respuesta != null) {
+                if (esCorrecta) {
+                  bgColor = AppColors.primary.withValues(alpha: 0.22);
+                  borderColor = AppColors.primary;
+                } else if (seleccionada) {
+                  bgColor = Colors.redAccent.withValues(alpha: 0.12);
+                  borderColor = Colors.redAccent;
+                }
+              }
+
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: GestureDetector(
+                  onTap: () => _responder(opcion.nombre),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 20),
+                    decoration: BoxDecoration(
+                      color: bgColor,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: borderColor, width: 2.5),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(opcion.emoji, style: const TextStyle(fontSize: 30)),
+                        const SizedBox(width: 14),
+                        Text(opcion.nombre,
+                            style: const TextStyle(
+                                color: AppColors.textPrimary,
+                                fontSize: 20,
+                                fontWeight: FontWeight.w600)),
+                        if (_respuesta != null && esCorrecta) ...[
+                          const SizedBox(width: 8),
+                          const Icon(Icons.check_circle_rounded,
+                              color: AppColors.primary, size: 22),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }),
+            const SizedBox(height: 16),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCompletado() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Text('🎉', style: TextStyle(fontSize: 72)),
+            const SizedBox(height: 16),
+            const Text('¡Lo lograste!',
+                style: TextStyle(
+                    color: AppColors.textPrimary, fontSize: 28, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 12),
+            Text('$_aciertos de ${_rondas.length} correctas',
+                style: const TextStyle(color: AppColors.textSecondary, fontSize: 18)),
+            const SizedBox(height: 40),
+            SizedBox(
+              width: double.infinity,
+              height: 54,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: AppColors.textPrimary,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                ),
+                onPressed: () => setState(_prepararRondas),
+                child: const Text('Jugar de nuevo',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── Modo 2: Slider ────────────────────────────────────────────────────────────
+
+class _ModoSlider extends StatefulWidget {
+  const _ModoSlider({super.key});
+  @override
+  State<_ModoSlider> createState() => _ModoSliderState();
+}
+
+class _ModoSliderState extends State<_ModoSlider> {
+  double _valor = 0.5;
+
+  String get _etiqueta {
+    if (_valor < 0.18) { return 'Muy triste'; }
+    if (_valor < 0.35) { return 'Triste'; }
+    if (_valor < 0.48) { return 'Un poco triste'; }
+    if (_valor < 0.54) { return 'Tranquilo'; }
+    if (_valor < 0.68) { return 'Un poco feliz'; }
+    if (_valor < 0.84) { return 'Feliz'; }
+    return '¡Muy feliz!';
+  }
+
+  Color get _colorCara {
+    if (_valor <= 0.5) {
+      return Color.lerp(const Color(0xFF90CAF9), const Color(0xFFFFCC80), _valor * 2)!;
+    } else {
+      return Color.lerp(const Color(0xFFFFCC80), const Color(0xFFFFD54F), (_valor - 0.5) * 2)!;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final alegria = (_valor - 0.5) * 2;
+
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: Column(
+          children: [
+            const SizedBox(height: 24),
+            const Text(
+              'Mueve la barra y observa\ncómo cambia el personaje',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 15, height: 1.5),
+            ),
+            const Spacer(),
+
+            SizedBox(
+              width: 220,
+              height: 220,
+              child: CustomPaint(
+                painter: _RostroPainter(
+                  alegria: alegria,
+                  sorpresa: 0,
+                  enojo: 0,
+                  colorCara: _colorCara,
+                  feedbackCorrecto: false,
+                  feedbackIncorrecto: false,
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 22),
+
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 220),
+              transitionBuilder: (child, anim) => FadeTransition(opacity: anim, child: child),
+              child: Text(
+                _etiqueta,
+                key: ValueKey(_etiqueta),
+                style: const TextStyle(
+                    color: AppColors.textPrimary, fontSize: 24, fontWeight: FontWeight.bold),
+              ),
+            ),
+
+            const Spacer(),
+
+            Row(
+              children: [
+                const Text('😢', style: TextStyle(fontSize: 30)),
+                Expanded(
+                  child: SliderTheme(
+                    data: SliderTheme.of(context).copyWith(
+                      activeTrackColor: AppColors.primary,
+                      inactiveTrackColor: AppColors.surface,
+                      thumbColor: AppColors.primary,
+                      overlayColor: AppColors.primary.withValues(alpha: 0.18),
+                      thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 14),
+                      trackHeight: 8,
+                    ),
+                    child: Slider(
+                      value: _valor,
+                      onChanged: (v) => setState(() => _valor = v),
+                    ),
+                  ),
+                ),
+                const Text('😄', style: TextStyle(fontSize: 30)),
+              ],
+            ),
+
+            const SizedBox(height: 28),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── CustomPainter del rostro ──────────────────────────────────────────────────
+
+class _RostroPainter extends CustomPainter {
+  final double alegria;
+  final double sorpresa;
+  final double enojo;
+  final Color colorCara;
+  final bool feedbackCorrecto;
+  final bool feedbackIncorrecto;
+
+  const _RostroPainter({
+    required this.alegria,
+    required this.sorpresa,
+    required this.enojo,
+    required this.colorCara,
+    required this.feedbackCorrecto,
+    required this.feedbackIncorrecto,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final cx = size.width / 2;
+    final cy = size.height / 2;
+    final r = size.width / 2 * 0.84;
+
+    // Sombra
+    canvas.drawCircle(Offset(cx + 3, cy + 5), r,
+        Paint()..color = Colors.black.withValues(alpha: 0.12));
+
+    // Orejas de gato
+    _oreja(canvas, cx - r * 0.46, cy - r * 0.76, colorCara);
+    _oreja(canvas, cx + r * 0.46, cy - r * 0.76, colorCara);
+
+    // Cara
+    canvas.drawCircle(Offset(cx, cy), r, Paint()..color = colorCara);
+    canvas.drawCircle(Offset(cx, cy), r,
+        Paint()
+          ..color = Colors.brown.withValues(alpha: 0.28)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3);
+
+    // Mejillas
+    if (alegria > 0.15) {
+      final a = ((alegria - 0.15) / 0.85).clamp(0.0, 1.0) * 0.32;
+      final eyeY = cy - r * 0.10;
+      final cheek = Paint()..color = Colors.pinkAccent.withValues(alpha: a);
+      canvas.drawCircle(Offset(cx - r * 0.54, eyeY + r * 0.24), r * 0.2, cheek);
+      canvas.drawCircle(Offset(cx + r * 0.54, eyeY + r * 0.24), r * 0.2, cheek);
+    }
+
+    // Ojos
+    final eyeY = cy - r * 0.10;
+    final eyeXL = cx - r * 0.32;
+    final eyeXR = cx + r * 0.32;
+    final eyeR = r * 0.115 + sorpresa * r * 0.075;
+
+    if (sorpresa > 0.3) {
+      canvas.drawCircle(Offset(eyeXL, eyeY), eyeR * 1.45, Paint()..color = Colors.white);
+      canvas.drawCircle(Offset(eyeXR, eyeY), eyeR * 1.45, Paint()..color = Colors.white);
+    }
+
+    canvas.drawCircle(Offset(eyeXL, eyeY), eyeR, Paint()..color = const Color(0xFF3E2723));
+    canvas.drawCircle(Offset(eyeXR, eyeY), eyeR, Paint()..color = const Color(0xFF3E2723));
+    canvas.drawCircle(Offset(eyeXL - eyeR * 0.32, eyeY - eyeR * 0.32), eyeR * 0.28, Paint()..color = Colors.white);
+    canvas.drawCircle(Offset(eyeXR - eyeR * 0.32, eyeY - eyeR * 0.32), eyeR * 0.28, Paint()..color = Colors.white);
+
+    // Cejas
+    _cejas(canvas, r, eyeY, eyeXL, eyeXR);
+
+    // Boca
+    _boca(canvas, cx, cy, r);
+
+    // Lágrimas
+    if (alegria < -0.5) {
+      final tf = ((-alegria - 0.5) * 2).clamp(0.0, 1.0);
+      _lagrima(canvas, Offset(eyeXL + eyeR * 0.3, eyeY + eyeR * 1.1), r * 0.07, tf);
+      _lagrima(canvas, Offset(eyeXR + eyeR * 0.3, eyeY + eyeR * 1.1), r * 0.07, tf);
+    }
+
+    // Feedback overlay
+    if (feedbackCorrecto) {
+      canvas.drawCircle(Offset(cx, cy), r, Paint()..color = Colors.green.withValues(alpha: 0.18));
+    } else if (feedbackIncorrecto) {
+      canvas.drawCircle(Offset(cx, cy), r, Paint()..color = Colors.red.withValues(alpha: 0.12));
+    }
+  }
+
+  void _oreja(Canvas canvas, double tx, double ty, Color color) {
+    const w = 16.0;
+    const h = 22.0;
+    final path = Path()
+      ..moveTo(tx - w, ty + h)
+      ..lineTo(tx, ty - h * 0.6)
+      ..lineTo(tx + w, ty + h)
+      ..close();
+    canvas.drawPath(path, Paint()..color = color);
+    canvas.drawPath(path, Paint()
+        ..color = Colors.brown.withValues(alpha: 0.25)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2);
+    final inner = Path()
+      ..moveTo(tx - w * 0.5, ty + h * 0.5)
+      ..lineTo(tx, ty - h * 0.1)
+      ..lineTo(tx + w * 0.5, ty + h * 0.5)
+      ..close();
+    canvas.drawPath(inner, Paint()..color = Colors.pinkAccent.withValues(alpha: 0.45));
+  }
+
+  void _cejas(Canvas canvas, double r, double eyeY, double eyeXL, double eyeXR) {
+    final browY = eyeY - r * 0.24;
+    final bw = r * 0.21;
+    final browPaint = Paint()
+      ..color = const Color(0xFF5D4037)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.5
+      ..strokeCap = StrokeCap.round;
+
+    final innerDrop = enojo * r * 0.14;
+    final lift = sorpresa * r * 0.12;
+
+    canvas.drawLine(
+      Offset(eyeXL - bw, browY - lift),
+      Offset(eyeXL + bw, browY + innerDrop - lift),
+      browPaint,
+    );
+    canvas.drawLine(
+      Offset(eyeXR - bw, browY + innerDrop - lift),
+      Offset(eyeXR + bw, browY - lift),
+      browPaint,
+    );
+  }
+
+  void _boca(Canvas canvas, double cx, double cy, double r) {
+    final my = cy + r * 0.34;
+    final mw = r * 0.52;
+    final mouthPaint = Paint()
+      ..color = const Color(0xFF5D4037)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.5
+      ..strokeCap = StrokeCap.round;
+
+    if (sorpresa > 0.5) {
+      final ov = r * 0.14 + sorpresa * r * 0.12;
+      canvas.drawOval(
+        Rect.fromCenter(center: Offset(cx, my), width: mw * 0.65, height: ov),
+        Paint()..color = const Color(0xFF5D4037),
+      );
+    } else {
+      final curve = alegria * r * 0.3;
+      final path = Path()
+        ..moveTo(cx - mw / 2, my)
+        ..quadraticBezierTo(cx, my + curve, cx + mw / 2, my);
+      canvas.drawPath(path, mouthPaint);
+
+      if (alegria > 0.65) {
+        final da = ((alegria - 0.65) / 0.35).clamp(0.0, 1.0);
+        final dp = Paint()
+          ..color = const Color(0xFF5D4037).withValues(alpha: da * 0.45)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..strokeCap = StrokeCap.round;
+        canvas.drawLine(Offset(cx - mw / 2, my),
+            Offset(cx - mw / 2 - r * 0.06, my - r * 0.07 * da), dp);
+        canvas.drawLine(Offset(cx + mw / 2, my),
+            Offset(cx + mw / 2 + r * 0.06, my - r * 0.07 * da), dp);
+      }
+    }
+  }
+
+  void _lagrima(Canvas canvas, Offset pos, double r, double alpha) {
+    final path = Path()
+      ..moveTo(pos.dx, pos.dy)
+      ..cubicTo(pos.dx - r * 2.2, pos.dy + r * 4, pos.dx - r * 2.2,
+          pos.dy + r * 8, pos.dx, pos.dy + r * 10)
+      ..cubicTo(pos.dx + r * 2.2, pos.dy + r * 8, pos.dx + r * 2.2,
+          pos.dy + r * 4, pos.dx, pos.dy);
+    canvas.drawPath(path, Paint()..color = const Color(0xFF64B5F6).withValues(alpha: alpha * 0.85));
+  }
+
+  @override
+  bool shouldRepaint(_RostroPainter old) =>
+      old.alegria != alegria ||
+      old.sorpresa != sorpresa ||
+      old.enojo != enojo ||
+      old.colorCara != colorCara ||
+      old.feedbackCorrecto != feedbackCorrecto ||
+      old.feedbackIncorrecto != feedbackIncorrecto;
+}
+
+
+// ─── ORDENA EL CAOS ───────────────────────────────────────────────────────────
+
+enum _ModoOrden { colores, formas, contexto }
+
+class _ItemOrden {
+  final String id;
+  final String etiqueta;
+  final String categoriaId;
+  final IconData icono;
+  final Color color;
+  const _ItemOrden({
+    required this.id,
+    required this.etiqueta,
+    required this.categoriaId,
+    required this.icono,
+    required this.color,
+  });
+}
+
+class _CategoriaOrden {
+  final String id;
+  final String nombre;
+  final Color color;
+  const _CategoriaOrden({required this.id, required this.nombre, required this.color});
+}
+
+const _datosColores = <_ModoOrden, List<_ItemOrden>>{
+  _ModoOrden.colores: [
+    _ItemOrden(id: 'r1', etiqueta: 'Rojo', categoriaId: 'rojo', icono: Icons.circle, color: Color(0xFFEF5350)),
+    _ItemOrden(id: 'r2', etiqueta: 'Rojo', categoriaId: 'rojo', icono: Icons.favorite, color: Color(0xFFE53935)),
+    _ItemOrden(id: 'r3', etiqueta: 'Rojo', categoriaId: 'rojo', icono: Icons.square_rounded, color: Color(0xFFC62828)),
+    _ItemOrden(id: 'a1', etiqueta: 'Azul', categoriaId: 'azul', icono: Icons.circle, color: Color(0xFF42A5F5)),
+    _ItemOrden(id: 'a2', etiqueta: 'Azul', categoriaId: 'azul', icono: Icons.star, color: Color(0xFF1E88E5)),
+    _ItemOrden(id: 'a3', etiqueta: 'Azul', categoriaId: 'azul', icono: Icons.square_rounded, color: Color(0xFF1565C0)),
+  ],
+  _ModoOrden.formas: [
+    _ItemOrden(id: 'c1', etiqueta: 'Pelota', categoriaId: 'redondas', icono: Icons.sports_soccer_rounded, color: Color(0xFFA5D6A7)),
+    _ItemOrden(id: 'c2', etiqueta: 'Luna', categoriaId: 'redondas', icono: Icons.nightlight_round, color: Color(0xFFFFF59D)),
+    _ItemOrden(id: 'c3', etiqueta: 'Sol', categoriaId: 'redondas', icono: Icons.wb_sunny_rounded, color: Color(0xFFFFCC80)),
+    _ItemOrden(id: 'e1', etiqueta: 'Casa', categoriaId: 'esquinas', icono: Icons.home_rounded, color: Color(0xFFCE93D8)),
+    _ItemOrden(id: 'e2', etiqueta: 'Libro', categoriaId: 'esquinas', icono: Icons.menu_book_rounded, color: Color(0xFF80CBC4)),
+    _ItemOrden(id: 'e3', etiqueta: 'Pantalla', categoriaId: 'esquinas', icono: Icons.tv_rounded, color: Color(0xFFF48FB1)),
+  ],
+  _ModoOrden.contexto: [
+    _ItemOrden(id: 'j1', etiqueta: 'Tren', categoriaId: 'juguetes', icono: Icons.train_rounded, color: Color(0xFF80DEEA)),
+    _ItemOrden(id: 'j2', etiqueta: 'Oso', categoriaId: 'juguetes', icono: Icons.toys_rounded, color: Color(0xFFFFCC80)),
+    _ItemOrden(id: 'j3', etiqueta: 'Pelota', categoriaId: 'juguetes', icono: Icons.sports_basketball_rounded, color: Color(0xFFA5D6A7)),
+    _ItemOrden(id: 'f1', etiqueta: 'Manzana', categoriaId: 'comida', icono: Icons.apple_rounded, color: Color(0xFFEF9A9A)),
+    _ItemOrden(id: 'f2', etiqueta: 'Helado', categoriaId: 'comida', icono: Icons.icecream_rounded, color: Color(0xFFF8BBD0)),
+    _ItemOrden(id: 'f3', etiqueta: 'Pizza', categoriaId: 'comida', icono: Icons.local_pizza_rounded, color: Color(0xFFFFD54F)),
+  ],
+};
+
+const _categoriasPorModo = <_ModoOrden, List<_CategoriaOrden>>{
+  _ModoOrden.colores: [
+    _CategoriaOrden(id: 'rojo', nombre: 'Rojos', color: Color(0xFFEF5350)),
+    _CategoriaOrden(id: 'azul', nombre: 'Azules', color: Color(0xFF42A5F5)),
+  ],
+  _ModoOrden.formas: [
+    _CategoriaOrden(id: 'redondas', nombre: 'Redondas', color: Color(0xFFA5D6A7)),
+    _CategoriaOrden(id: 'esquinas', nombre: 'Con esquinas', color: Color(0xFFCE93D8)),
+  ],
+  _ModoOrden.contexto: [
+    _CategoriaOrden(id: 'juguetes', nombre: 'Juguetes', color: Color(0xFF80DEEA)),
+    _CategoriaOrden(id: 'comida', nombre: 'Comida', color: Color(0xFFFFD54F)),
+  ],
+};
+
+const _nombresModo = {
+  _ModoOrden.colores: 'Colores',
+  _ModoOrden.formas: 'Formas',
+  _ModoOrden.contexto: 'Contexto',
+};
+
+class PantallaJuegoOrdenaCaos extends StatefulWidget {
+  const PantallaJuegoOrdenaCaos({super.key});
+
+  @override
+  State<PantallaJuegoOrdenaCaos> createState() => _PantallaJuegoOrdenaCaosState();
+}
+
+class _PantallaJuegoOrdenaCaosState extends State<PantallaJuegoOrdenaCaos>
+    with SingleTickerProviderStateMixin {
+  final _tts = FlutterTts();
+  _ModoOrden _modo = _ModoOrden.colores;
+
+  // Items que quedan por ordenar (pendientes)
+  late List<_ItemOrden> _pendientes;
+  // Items ya colocados por categoría: categoriaId → lista
+  final Map<String, List<_ItemOrden>> _colocados = {};
+  // Hint item (mal colocado, muestra destello)
+  String? _hintId;
+  // Aciertos totales en la sesión
+  int _aciertos = 0;
+  bool _completado = false;
+
+  late AnimationController _celebCtrl;
+  late Animation<double> _celebAnim;
+
+  @override
+  void initState() {
+    super.initState();
+    _tts.setLanguage('es-MX');
+    _tts.setSpeechRate(0.45);
+    _celebCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 700));
+    _celebAnim = CurvedAnimation(parent: _celebCtrl, curve: Curves.elasticOut);
+    _cargarModo(_modo);
+  }
+
+  @override
+  void dispose() {
+    _tts.stop();
+    _celebCtrl.dispose();
+    super.dispose();
+  }
+
+  void _cargarModo(_ModoOrden modo) {
+    final items = List<_ItemOrden>.from(_datosColores[modo]!);
+    items.shuffle();
+    final cats = _categoriasPorModo[modo]!;
+    setState(() {
+      _modo = modo;
+      _pendientes = items;
+      _colocados.clear();
+      for (final c in cats) {
+        _colocados[c.id] = [];
+      }
+      _completado = false;
+      _hintId = null;
+    });
+    _celebCtrl.reset();
+  }
+
+  void _onDrop(_CategoriaOrden cat, _ItemOrden item) {
+    if (item.categoriaId == cat.id) {
+      setState(() {
+        _pendientes.removeWhere((i) => i.id == item.id);
+        _colocados[cat.id]!.add(item);
+        _aciertos++;
+        _hintId = null;
+      });
+      _tts.speak('¡Muy bien!');
+      if (_pendientes.isEmpty) {
+        setState(() => _completado = true);
+        _celebCtrl.forward(from: 0);
+        _tts.speak('¡Completaste el reto!');
+      }
+    }
+  }
+
+  void _mostrarHint(String itemId) {
+    setState(() => _hintId = itemId);
+    Future.delayed(const Duration(milliseconds: 900), () {
+      if (mounted) setState(() => _hintId = null);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cats = _categoriasPorModo[_modo]!;
+
+    return Scaffold(
+      backgroundColor: const Color(0xFF1A1A2E),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF1A1A2E),
+        elevation: 0,
+        iconTheme: const IconThemeData(color: Colors.white70),
+        title: const Text(
+          'Ordena el Caos',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 20),
+        ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: Center(
+              child: Text(
+                '✓ $_aciertos',
+                style: const TextStyle(color: Color(0xFFA5D6A7), fontSize: 16, fontWeight: FontWeight.bold),
+              ),
+            ),
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          // Mode selector
+          _SelectorModo(modoActual: _modo, onCambio: _cargarModo),
+          const SizedBox(height: 8),
+
+          // Pending items area
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Text(
+              _pendientes.isEmpty ? '¡Todo ordenado!' : 'Arrastra cada figura a su lugar',
+              style: TextStyle(
+                color: _pendientes.isEmpty ? const Color(0xFFA5D6A7) : Colors.white70,
+                fontSize: 14,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ),
+          const SizedBox(height: 8),
+
+          SizedBox(
+            height: 100,
+            child: _pendientes.isEmpty
+                ? const SizedBox.shrink()
+                : ListView.builder(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    itemCount: _pendientes.length,
+                    itemBuilder: (context, i) {
+                      final item = _pendientes[i];
+                      final esHint = _hintId == item.id;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 12),
+                        child: Draggable<_ItemOrden>(
+                          data: item,
+                          feedback: Material(
+                            color: Colors.transparent,
+                            child: _FichaItem(item: item, size: 72, resaltado: true),
+                          ),
+                          childWhenDragging: _FichaItem(item: item, size: 72, opaco: true),
+                          onDragEnd: (details) {
+                            if (!details.wasAccepted) _mostrarHint(item.id);
+                          },
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(16),
+                              boxShadow: esHint
+                                  ? [BoxShadow(color: Colors.red.withValues(alpha: 0.8), blurRadius: 12, spreadRadius: 2)]
+                                  : [],
+                            ),
+                            child: _FichaItem(item: item, size: 72),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+
+          const SizedBox(height: 12),
+          const Divider(color: Colors.white12, height: 1),
+          const SizedBox(height: 12),
+
+          // Drop targets
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: cats.map((cat) {
+                  final items = _colocados[cat.id]!;
+                  return Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: DragTarget<_ItemOrden>(
+                        onWillAcceptWithDetails: (d) => d.data.categoriaId == cat.id,
+                        onAcceptWithDetails: (d) => _onDrop(cat, d.data),
+                        builder: (context, candidatos, rechazados) {
+                          final activo = candidatos.isNotEmpty;
+                          return AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            decoration: BoxDecoration(
+                              color: activo
+                                  ? cat.color.withValues(alpha: 0.25)
+                                  : const Color(0xFF16213E),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: activo ? cat.color : cat.color.withValues(alpha: 0.4),
+                                width: activo ? 2.5 : 1.5,
+                              ),
+                            ),
+                            child: Column(
+                              children: [
+                                const SizedBox(height: 12),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                  decoration: BoxDecoration(
+                                    color: cat.color.withValues(alpha: 0.2),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Text(
+                                    cat.nombre,
+                                    style: TextStyle(
+                                      color: cat.color,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 14,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Expanded(
+                                  child: items.isEmpty
+                                      ? Center(
+                                          child: Icon(
+                                            Icons.add_circle_outline,
+                                            color: cat.color.withValues(alpha: 0.3),
+                                            size: 40,
+                                          ),
+                                        )
+                                      : GridView.count(
+                                          crossAxisCount: 2,
+                                          padding: const EdgeInsets.all(8),
+                                          mainAxisSpacing: 6,
+                                          crossAxisSpacing: 6,
+                                          children: items
+                                              .map((it) => _FichaItem(item: it, size: 52, colocado: true))
+                                              .toList(),
+                                        ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+          ),
+
+          // Completed banner
+          if (_completado)
+            ScaleTransition(
+              scale: _celebAnim,
+              child: Container(
+                margin: const EdgeInsets.all(16),
+                padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 24),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFA5D6A7).withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: const Color(0xFFA5D6A7), width: 2),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.celebration_rounded, color: Color(0xFFA5D6A7), size: 28),
+                    const SizedBox(width: 10),
+                    const Text(
+                      '¡Reto completado!',
+                      style: TextStyle(
+                        color: Color(0xFFA5D6A7),
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    TextButton(
+                      onPressed: () => _cargarModo(_modo),
+                      child: const Text('Jugar de nuevo', style: TextStyle(color: Colors.white70)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+          const SizedBox(height: 8),
+        ],
+      ),
+    );
+  }
+}
+
+class _SelectorModo extends StatelessWidget {
+  final _ModoOrden modoActual;
+  final void Function(_ModoOrden) onCambio;
+  const _SelectorModo({required this.modoActual, required this.onCambio});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: Row(
+        children: _ModoOrden.values.map((m) {
+          final seleccionado = m == modoActual;
+          return Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: GestureDetector(
+                onTap: () => onCambio(m),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  decoration: BoxDecoration(
+                    color: seleccionado ? const Color(0xFFA5D6A7).withValues(alpha: 0.2) : const Color(0xFF16213E),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: seleccionado ? const Color(0xFFA5D6A7) : Colors.white24,
+                      width: seleccionado ? 2 : 1,
+                    ),
+                  ),
+                  child: Text(
+                    _nombresModo[m]!,
+                    style: TextStyle(
+                      color: seleccionado ? const Color(0xFFA5D6A7) : Colors.white54,
+                      fontWeight: seleccionado ? FontWeight.bold : FontWeight.normal,
+                      fontSize: 13,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+}
+
+class _FichaItem extends StatelessWidget {
+  final _ItemOrden item;
+  final double size;
+  final bool opaco;
+  final bool resaltado;
+  final bool colocado;
+  const _FichaItem({
+    required this.item,
+    required this.size,
+    this.opaco = false,
+    this.resaltado = false,
+    this.colocado = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Opacity(
+      opacity: opaco ? 0.35 : 1.0,
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: item.color.withValues(alpha: colocado ? 0.18 : 0.22),
+          borderRadius: BorderRadius.circular(size * 0.28),
+          border: Border.all(
+            color: resaltado ? Colors.white : item.color.withValues(alpha: 0.7),
+            width: resaltado ? 2.5 : 1.5,
+          ),
+          boxShadow: resaltado
+              ? [BoxShadow(color: item.color.withValues(alpha: 0.5), blurRadius: 10, spreadRadius: 1)]
+              : [],
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(item.icono, color: item.color, size: size * 0.42),
+            if (size > 56)
+              Padding(
+                padding: const EdgeInsets.only(top: 3),
+                child: Text(
+                  item.etiqueta,
+                  style: TextStyle(
+                    color: item.color,
+                    fontSize: size * 0.155,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  textAlign: TextAlign.center,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+

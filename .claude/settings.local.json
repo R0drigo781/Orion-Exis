@@ -3,7 +3,19 @@
     "allow": [
       "Bash(flutter analyze *)",
       "Bash(flutter pub *)",
-      "PowerShell(Get-Content *)"
+      "PowerShell(Get-Content *)",
+      "Bash(Get-ChildItem *)",
+      "Bash(Select-Object Name, FullName)",
+      "Bash(Copy-Item *)",
+      "Bash(python3 -c \"import rembg; print\\('rembg ok'\\)\")",
+      "Bash(python3 -c \"from PIL import Image; print\\('PIL ok'\\)\")",
+      "Bash(py --version)",
+      "Bash(magick --version)",
+      "Bash(convert --version)",
+      "Bash(python -c \"import rembg; print\\('rembg ok'\\)\")",
+      "Bash(python -c \"from PIL import Image; print\\('PIL ok'\\)\")",
+      "Bash(python *)",
+      "Bash(python3 *)"
     ]
   }
 }
