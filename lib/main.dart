@@ -2,6 +2,7 @@
 import 'dart:convert';
 import 'dart:math' show pi, sin, cos, Random;
 import 'package:flutter/material.dart';
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -344,8 +345,13 @@ class _PantallaTerminosState extends State<PantallaTerminos> {
                 child: ElevatedButton(
                   // El botón solo funciona si _aceptoTerminos es verdadero (true)
                   onPressed: _aceptoTerminos
-                      ? () {
-                    // Navega a la app real
+                      ? () async {
+                    // Reinicia los diálogos de bienvenida de cada sección
+                    final prefs = await SharedPreferences.getInstance();
+                    for (final key in ['test', 'info', 'chat', 'comunicacion', 'red', 'juegos']) {
+                      await prefs.remove('lp_$key');
+                    }
+                    if (!context.mounted) return;
                     Navigator.pushReplacement(
                       context,
                       MaterialPageRoute(builder: (context) => const PantallaPrincipal()),
@@ -632,9 +638,9 @@ class _BienvenidaLeninPaxState extends State<_BienvenidaLeninPax> with SingleTic
             Expanded(
               child: LayoutBuilder(
                 builder: (ctx, constraints) {
-                  // Dimensiones reales de la imagen: 1952x2190
-                  const imgW = 1952.0;
-                  const imgH = 2190.0;
+                  // Dimensiones reales de la imagen: 1414x2192
+                  const imgW = 1414.0;
+                  const imgH = 2192.0;
                   final cW = constraints.maxWidth;
                   final cH = constraints.maxHeight;
 
@@ -648,20 +654,19 @@ class _BienvenidaLeninPaxState extends State<_BienvenidaLeninPax> with SingleTic
                   final oX = (cW - rW) / 2;
                   final oY = (cH - rH) / 2;
 
-                  // Zona interior del cuadro de texto (medida por píxeles):
-                  // La burbuja está en la parte superior derecha.
-                  // El personaje ocupa x=0-62% y=5-20%, la burbuja clara y=5.5-19%,
-                  // zona segura de texto (sin cara): x=69%-95%, y=5.5%-20%
-                  const bL = 0.69;   // borde izquierdo seguro (después de la cara)
-                  const bT = 0.055;  // borde superior interior
-                  const bR = 0.95;   // borde derecho interior (desde izquierda)
-                  const bB = 0.195;  // borde inferior interior
+                  // Zona interior del cuadro de texto (burbuja superior derecha):
+                  // Burbuja: x=37-97%, y=2-25%. Cara de Lenin ocupa hasta ~60% del ancho.
+                  // Zona segura de texto: derecha de la cara, dentro de la burbuja.
+                  const bL = 0.61;   // un poco más a la izquierda
+                  const bT = 0.02;   // un poco más arriba
+                  const bR = 0.92;   // borde derecho interior
+                  const bB = 0.22;   // sube igual que bT para mantener altura
 
                   return Stack(
                     children: [
                       Positioned.fill(
                         child: Image.asset(
-                          'assets/Lenin_pax_con_dialogo_nobg.png',
+                          'assets/Lenin_pax_con_dialogo_3.png',
                           fit: BoxFit.contain,
                           alignment: Alignment.center,
                         ),
@@ -677,12 +682,12 @@ class _BienvenidaLeninPaxState extends State<_BienvenidaLeninPax> with SingleTic
                             child: Text(
                               _mensajes[_burbuja],
                               textAlign: TextAlign.center,
-                              maxLines: 4,
+                              maxLines: 6,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 color: AppColors.textPrimary,
-                                fontSize: 11,
-                                height: 1.28,
+                                fontSize: 10,
+                                height: 1.3,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -5076,6 +5081,7 @@ class _PantallaAtrapaBurbujasState extends State<PantallaAtrapaBurbujas>
   bool _modoBurbujas = true;
   Timer? _spawnTimer;
   final _tts = FlutterTts();
+  final AudioPlayer _sfxPlayer = AudioPlayer();
 
   static const _notas = ['la', 'mi', 're', 'sol', 'do', 'fa', 'si'];
 
@@ -5107,6 +5113,7 @@ class _PantallaAtrapaBurbujasState extends State<PantallaAtrapaBurbujas>
   void dispose() {
     _spawnTimer?.cancel();
     _tts.stop();
+    _sfxPlayer.dispose();
     for (final c in _popCtrls) {
       c.dispose();
     }
@@ -5135,6 +5142,7 @@ class _PantallaAtrapaBurbujasState extends State<PantallaAtrapaBurbujas>
       _reventadas++;
     });
     _spawnPop(centro, burbuja.size, burbuja.color);
+    _sfxPlayer.play(AssetSource('Sonidos/Burbujas.mp3'));
     _tts.speak(_notas[_rng.nextInt(_notas.length)]);
   }
 
