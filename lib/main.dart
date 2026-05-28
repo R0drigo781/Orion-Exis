@@ -560,7 +560,7 @@ class PantallaPrincipal extends StatelessWidget {
               leading: const Icon(Icons.exit_to_app, color: Colors.redAccent),
               title: const Text('Cerrar sesión', style: TextStyle(color: Colors.redAccent)),
               onTap: () {
-                Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const PantallaFormulario()));
+                Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const PantallaDespedida()));
               },
             ),
           ],
@@ -569,6 +569,100 @@ class PantallaPrincipal extends StatelessWidget {
       body: Builder(
         builder: (ctx) => _BienvenidaLeninPax(
           onExplorar: () => Scaffold.of(ctx).openDrawer(),
+        ),
+      ),
+    );
+  }
+}
+
+// ==========================================
+// PANTALLA DE DESPEDIDA AL CERRAR SESIÓN
+// ==========================================
+class PantallaDespedida extends StatefulWidget {
+  const PantallaDespedida({super.key});
+
+  @override
+  State<PantallaDespedida> createState() => _PantallaDespedidaState();
+}
+
+class _PantallaDespedidaState extends State<PantallaDespedida>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _ctrl;
+  late Animation<double> _fade;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 700));
+    _fade = CurvedAnimation(parent: _ctrl, curve: Curves.easeIn);
+    _ctrl.forward();
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF0F8FF),
+      body: SafeArea(
+        child: FadeTransition(
+          opacity: _fade,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    child: Image.asset(
+                      'Imagenes/Amigos despedida.png',
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                ),
+              ),
+              const Text(
+                '¡Hasta pronto!',
+                style: TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.primary,
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Gracias por usar Orion Exis.\nNos vemos en tu próxima visita.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 16, color: AppColors.textSecondary, height: 1.5),
+              ),
+              const SizedBox(height: 32),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 40),
+                child: ElevatedButton(
+                  onPressed: () {
+                    Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute(builder: (_) => const PantallaFormulario()),
+                    );
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    minimumSize: const Size(double.infinity, 52),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  ),
+                  child: const Text(
+                    'Cerrar sesión',
+                    style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 48),
+            ],
+          ),
         ),
       ),
     );
@@ -2742,6 +2836,17 @@ class _JuegoBurbujasCalmaState extends State<JuegoBurbujasCalma> {
   final List<Map<String, dynamic>> _burbujas = [];
   int _contadorId = 0;
 
+  static void _reproducirSonido() {
+    final p = AudioPlayer();
+    p.play(AssetSource('Sonidos/Burbujas.mp3'));
+    p.onPlayerComplete.first.then((_) => p.dispose());
+  }
+
+  @override
+  void dispose() {
+    super.dispose();
+  }
+
   void _crearBurbuja(TapDownDetails details) {
     final int id = _contadorId++;
     // Variamos el tamaño de la burbuja ligeramente
@@ -2763,6 +2868,8 @@ class _JuegoBurbujasCalmaState extends State<JuegoBurbujasCalma> {
         'color': color,
       });
     });
+
+    _reproducirSonido();
 
     // Elimina la burbuja de la memoria después de 4 segundos (cuando termina de flotar)
     Future.delayed(const Duration(seconds: 4), () {
@@ -5080,10 +5187,13 @@ class _PantallaAtrapaBurbujasState extends State<PantallaAtrapaBurbujas>
   int _reventadas = 0;
   bool _modoBurbujas = true;
   Timer? _spawnTimer;
-  final _tts = FlutterTts();
-  final AudioPlayer _sfxPlayer = AudioPlayer();
 
-  static const _notas = ['la', 'mi', 're', 'sol', 'do', 'fa', 'si'];
+  static void _reproducirSonido() {
+    final p = AudioPlayer();
+    p.play(AssetSource('Sonidos/Burbujas.mp3'));
+    p.onPlayerComplete.first.then((_) => p.dispose());
+  }
+
 
   static const _colores = [
     Color(0xFF80DEEA),
@@ -5098,9 +5208,6 @@ class _PantallaAtrapaBurbujasState extends State<PantallaAtrapaBurbujas>
   @override
   void initState() {
     super.initState();
-    _tts.setLanguage('es-MX');
-    _tts.setPitch(2.0);
-    _tts.setSpeechRate(0.3);
     _spawnTimer = Timer.periodic(const Duration(milliseconds: 1400), (_) {
       if (mounted) _spawnBurbuja();
     });
@@ -5112,8 +5219,6 @@ class _PantallaAtrapaBurbujasState extends State<PantallaAtrapaBurbujas>
   @override
   void dispose() {
     _spawnTimer?.cancel();
-    _tts.stop();
-    _sfxPlayer.dispose();
     for (final c in _popCtrls) {
       c.dispose();
     }
@@ -5142,8 +5247,7 @@ class _PantallaAtrapaBurbujasState extends State<PantallaAtrapaBurbujas>
       _reventadas++;
     });
     _spawnPop(centro, burbuja.size, burbuja.color);
-    _sfxPlayer.play(AssetSource('Sonidos/Burbujas.mp3'));
-    _tts.speak(_notas[_rng.nextInt(_notas.length)]);
+    _reproducirSonido();
   }
 
   void _spawnPop(Offset pos, double size, Color color) {
